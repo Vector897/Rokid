@@ -1,0 +1,21 @@
+# 规划/调研/内部文档只留本地，不上传
+/*.md
+/docs/
+**/AGENTS.md
+
+# 依赖与构建产物
+node_modules/
+*.aix
+dist/
+build/
+
+# 密钥
+.env
+.env.*
+*.lc
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
