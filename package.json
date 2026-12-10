@@ -6,6 +6,7 @@
   "description": "First-aid and quick-skill step guide for Rokid Glasses (AIUI)",
   "main": "agent/app.js",
   "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
     "check": "aix check agent",
     "preview": "aix preview agent",
     "install:glasses": "aix install agent"

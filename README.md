@@ -11,6 +11,7 @@
 
 ## 使用
 ```bash
+npm test           # 单元测试
 npm run check      # 静态检查
 npm run preview    # 在浏览器里预览
 npm run install:glasses   # 通过 ADB 安装到眼镜
