@@ -123,3 +123,11 @@ test('triage starts with scene safety and reaches CPR when not breathing', () =>
 test('CPR opens its dedicated metronome page', () => {
   assert.equal(routeFor('cpr'), '/pages/cpr/index');
 });
+
+test('AED flow warns not to touch during analysis and returns to CPR either way', () => {
+  const aed = getFlow('aed');
+  assert.ok(aed, 'aed registered');
+  assert.match(aed.steps.analyze.text, /别碰/);
+  assert.equal(aed.steps['cpr-after-shock'].flow, 'cpr');
+  assert.equal(aed.steps['cpr-no-shock'].flow, 'cpr');
+});

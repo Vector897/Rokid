@@ -1,8 +1,10 @@
 // 所有流程的登记表。页面通过 id 查找流程。
 import triage from './triage.js';
+import aed from './aed.js';
 
 export const FLOWS = {
   [triage.id]: triage,
+  [aed.id]: aed,
 };
 
 // 有专门页面的流程，不走通用步骤页。
