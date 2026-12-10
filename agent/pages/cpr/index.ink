@@ -8,6 +8,7 @@
 import { Sound } from 'audio';
 import wx from 'wx';
 import { createListener } from '../../lib/voice-commands.js';
+import { record } from '../../lib/record.js';
 import { t } from '../../lib/strings.zh-CN.js';
 import { formatSeconds } from '../../lib/flow-view.js';
 import { createSpeaker } from '../../lib/speech.js';
@@ -71,6 +72,7 @@ export default {
   },
 
   onUnload() {
+    if (this.cpr) record(t('cprLogStop').replace('{n}', this.cpr.totalCompressions));
     this.stopLoop();
     if (this.listener) this.listener.stop();
     if (this.click) {
@@ -94,6 +96,7 @@ export default {
       this.click = null;
     }
     this.cpr = createCpr(mode, Date.now());
+    record(mode === '30:2' ? t('cprLogStart302') : t('cprLogStartHands'));
     this.setData({ isSetup: false, rate: t('cprRate').replace('{n}', RATE_PER_MIN) });
     this.speaker.sayOnce('cpr:start', t('cprCompressInstruction'));
     this.loop();
@@ -106,10 +109,12 @@ export default {
     if (events.includes('beat')) this.beat();
     if (events.includes('switch')) {
       this.showNotice(t('cprSwitch'), now);
+      record(t('cprLogMinutes').replace('{n}', this.cpr.switchPrompts * 2));
       this.speaker.sayOnce(`cpr:switch:${this.cpr.switchPrompts}`, t('cprSwitch'));
     }
     if (events.includes('breaths')) {
       this.showNotice('', now);
+      record(t('cprLogBreaths').replace('{n}', this.cpr.cycles + 1));
       this.speaker.sayOnce(`cpr:breaths:${this.cpr.cycles}`, t('cprBreathsInstruction'));
     }
     if (events.includes('resume')) this.speaker.sayOnce(`cpr:resume:${this.cpr.cycles}`, t('cprResume'));

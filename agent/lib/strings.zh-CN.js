@@ -24,6 +24,14 @@ export const STRINGS = {
   cprHintRun: '不要停，直到急救人员接手　返回：退出',
   cprResume: '继续按压',
   cprHintBreaths: '吹完 2 次按确认，继续按压',
+  cprLogStartHands: '开始胸外按压（只按压）',
+  cprLogStart302: '开始心肺复苏（30:2）',
+  cprLogBreaths: '第 {n} 轮人工呼吸',
+  cprLogMinutes: '已按压 {n} 分钟',
+  cprLogStop: '停止按压，共按压 {n} 次',
+  summaryTitle: '急救记录',
+  summaryHint: '上下：翻页　确认：清空记录',
+  summaryConfirmClear: '再按一次确认，清空全部记录',
   unreviewed: '内容待专业人员复核',
 };
 

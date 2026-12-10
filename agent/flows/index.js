@@ -23,6 +23,7 @@ export const FLOWS = Object.fromEntries(ALL.map((flow) => [flow.id, flow]));
 // 有专门页面的流程，不走通用步骤页。
 export const DEDICATED_PAGES = {
   cpr: '/pages/cpr/index',
+  summary: '/pages/summary/index',
 };
 
 export function getFlow(id) {

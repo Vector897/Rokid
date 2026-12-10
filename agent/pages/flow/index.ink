@@ -19,6 +19,8 @@ import { currentStep } from '../../lib/flow-engine.js';
 import { t } from '../../lib/strings.zh-CN.js';
 import { createSpeaker, spokenText } from '../../lib/speech.js';
 import { createListener } from '../../lib/voice-commands.js';
+import { describeAction } from '../../lib/timeline.js';
+import { record } from '../../lib/record.js';
 
 export default {
   data: {
@@ -43,6 +45,7 @@ export default {
     }
     this.speaker = createSpeaker();
     this.listener = createListener();
+    this.logged = 0;
     const started = startFlow(this.flow);
     this.apply({ ...started, handled: true, effect: null });
   },
@@ -99,6 +102,7 @@ export default {
   apply(result) {
     this.state = result.state;
     this.ui = result.ui;
+    this.recordNewActions();
     if (currentStep(this.flow, this.state).type !== 'timer') this.stopTimer();
     this.setData({ notice: '' });
     this.render();
@@ -114,6 +118,15 @@ export default {
         this.speaker.sayOnce(`missing:${effect.flow}`, t('notReady'));
       }
     }
+  },
+
+  recordNewActions() {
+    const log = this.state.log;
+    for (let i = this.logged; i < log.length; i++) {
+      const text = describeAction(this.flow, log[i]);
+      if (text) record(text);
+    }
+    this.logged = log.length;
   },
 
   startTimer(seconds) {

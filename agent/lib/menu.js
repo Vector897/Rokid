@@ -16,9 +16,10 @@ export const CATALOG = [
   { id: 'earthquake', label: '地震避险', group: 'skill' },
   { id: 'jump-start', label: '汽车搭电启动', group: 'skill' },
   { id: 'spare-tire', label: '更换备胎', group: 'skill' },
+  { id: 'summary', label: '急救记录（时间线）', group: 'tool' },
 ];
 
-export const GROUP_LABELS = { emergency: '急救', skill: '技能' };
+export const GROUP_LABELS = { emergency: '急救', skill: '技能', tool: '记录' };
 
 // 只保留能打开的条目。
 export function availableItems(catalog, routeFor) {
