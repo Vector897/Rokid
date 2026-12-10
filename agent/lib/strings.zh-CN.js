@@ -4,7 +4,7 @@ export const STRINGS = {
   callFirst: '紧急情况，先拨打 120',
   disclaimer: '本应用不能替代急救培训和急救人员',
   goodSamaritan: '自愿施救受法律保护（民法典第 184 条）',
-  startHint: '按确认键开始',
+  menuHint: '上下：选择　确认：打开',
   yes: '是',
   no: '否',
   hintNext: '确认：下一步　返回：上一步',

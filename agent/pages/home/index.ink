@@ -8,6 +8,9 @@
 import wx from 'wx';
 import { t } from '../../lib/strings.zh-CN.js';
 import { routeFor } from '../../flows/index.js';
+import { CATALOG, GROUP_LABELS, availableItems, moveFocus, visibleWindow } from '../../lib/menu.js';
+
+const PAGE_SIZE = 4;
 
 export default {
   data: {
@@ -15,29 +18,71 @@ export default {
     callFirst: t('callFirst'),
     disclaimer: t('disclaimer'),
     goodSamaritan: t('goodSamaritan'),
-    startHint: t('startHint'),
+    menuHint: t('menuHint'),
+    rows: [],
+    pageInfo: '',
   },
 
-  start() {
-    wx.navigateTo({ url: routeFor('triage') });
+  onLoad() {
+    this.items = availableItems(CATALOG, routeFor);
+    this.focus = 0;
+    this.render();
+  },
+
+  render() {
+    const { rows } = visibleWindow(this.items, this.focus, PAGE_SIZE);
+    const pages = Math.ceil(this.items.length / PAGE_SIZE);
+    this.setData({
+      rows: rows.map((r) => ({ index: r.index, label: r.label, tag: GROUP_LABELS[r.group], focused: r.focused })),
+      pageInfo: pages > 1 ? `${Math.floor(this.focus / PAGE_SIZE) + 1}/${pages}` : '',
+    });
+  },
+
+  open(index) {
+    const item = this.items[index];
+    if (item) wx.navigateTo({ url: item.url });
   },
 
   onKeyUp(event) {
-    if (event.code === 'Enter') {
+    if (event.code === 'ArrowDown' || event.code === 'ArrowUp') {
       event.preventDefault();
-      this.start();
+      this.focus = moveFocus(this.focus, event.code === 'ArrowDown' ? 1 : -1, this.items.length);
+      this.render();
+    } else if (event.code === 'Enter') {
+      event.preventDefault();
+      this.open(this.focus);
     }
+  },
+
+  tapRow(event) {
+    const dataset = (event.currentTarget && event.currentTarget.dataset) || event.target.dataset || {};
+    this.open(Number(dataset.index));
   },
 };
 </script>
 
 <page>
-  <view class="container" bindtap="start">
-    <text class="title">{{ title }}</text>
-    <text class="alert">{{ callFirst }}</text>
-    <text class="hint">{{ startHint }}</text>
-    <text class="note">{{ disclaimer }}</text>
-    <text class="note">{{ goodSamaritan }}</text>
+  <view class="container">
+    <view class="header">
+      <text class="title">{{ title }}</text>
+      <text class="alert">{{ callFirst }}</text>
+    </view>
+    <view class="menu">
+      <view
+        ink:for="{{ rows }}"
+        class="row {{ item.focused ? 'focused' : '' }}"
+        data-index="{{ item.index }}"
+        bindtap="tapRow"
+      >
+        <text class="tag">{{ item.tag }}</text>
+        <text class="label">{{ item.label }}</text>
+      </view>
+    </view>
+    <view class="footer">
+      <text class="hint">{{ menuHint }}</text>
+      <text class="hint">{{ pageInfo }}</text>
+    </view>
+    <text class="note">{{ disclaimer }}　{{ goodSamaritan }}</text>
   </view>
 </page>
 
@@ -45,35 +90,82 @@ export default {
 .container {
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
   height: 100vh;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  margin-bottom: 10px;
 }
 
 .title {
   color: #40FF5E;
-  font-size: 28px;
-  line-height: 32px;
-  margin-bottom: 16px;
+  font-size: 22px;
+  line-height: 26px;
+  margin-right: 12px;
 }
 
 .alert {
+  color: rgba(64, 255, 94, 0.72);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  border: 1px solid rgba(64, 255, 94, 0.24);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.row.focused {
+  border: 2px solid #40FF5E;
+  background-color: rgba(64, 255, 94, 0.12);
+}
+
+.tag {
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 12px;
+  line-height: 16px;
+  margin-right: 10px;
+}
+
+.label {
   color: #40FF5E;
-  font-size: 22px;
-  line-height: 28px;
-  margin-bottom: 12px;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 4px;
 }
 
 .hint {
-  color: rgba(64, 255, 94, 0.72);
-  font-size: 16px;
-  line-height: 22px;
-  margin-bottom: 16px;
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .note {
-  color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 18px;
+  color: rgba(64, 255, 94, 0.24);
+  font-size: 10px;
+  line-height: 14px;
 }
 </style>
