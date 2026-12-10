@@ -1,11 +1,15 @@
 // 所有流程的登记表。页面通过 id 查找流程。
 import triage from './triage.js';
 import aed from './aed.js';
+import choking from './choking.js';
+import stroke from './stroke.js';
+import bleeding from './bleeding.js';
+import burn from './burn.js';
+import recovery from './recovery.js';
 
-export const FLOWS = {
-  [triage.id]: triage,
-  [aed.id]: aed,
-};
+const ALL = [triage, aed, choking, stroke, bleeding, burn, recovery];
+
+export const FLOWS = Object.fromEntries(ALL.map((flow) => [flow.id, flow]));
 
 // 有专门页面的流程，不走通用步骤页。
 export const DEDICATED_PAGES = {

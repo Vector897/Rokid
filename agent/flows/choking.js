@@ -1,0 +1,40 @@
+// 气道异物梗阻：成人和 1 岁以上儿童用腹部冲击（海姆立克法），1 岁以下婴儿用拍背加胸部按压。
+export default {
+  id: 'choking',
+  title: '气道异物',
+  source: '中国红十字会救护员培训内容；2020 AHA 心肺复苏与心血管急救指南（气道异物梗阻）',
+  reviewed: false,
+  start: 'shout',
+  steps: {
+    shout: { type: 'info', text: '大声呼救，让旁人拨打 120', next: 'infant' },
+    infant: { type: 'question', text: '是 1 岁以下的婴儿吗？', yes: 'infant-back', no: 'cough' },
+    cough: { type: 'question', text: '他还能咳嗽或说话吗？', yes: 'encourage', no: 'stand' },
+    encourage: { type: 'info', text: '能咳嗽：鼓励他用力咳，先不要拍背或冲击，盯着他', next: 'worse' },
+    worse: { type: 'question', text: '咳不出来、说不出话或脸色发紫了吗？', yes: 'stand', no: 'cough-ok' },
+    'cough-ok': { type: 'end', text: '继续观察；异物咳出后仍不舒服要就医' },
+    stand: { type: 'info', text: '站到他身后，双臂环抱他的腰，让他上身前倾', next: 'fist' },
+    fist: {
+      type: 'info',
+      text: '一手握拳，拳眼放在肚脐上方两横指处，另一手包住拳头（孕妇或很胖的人改放胸骨下半段）',
+      next: 'thrust',
+    },
+    thrust: { type: 'info', text: '快速向内、向上冲击，连续做，直到异物出来', next: 'result' },
+    result: { type: 'question', text: '异物出来了吗？', yes: 'done', no: 'collapsed' },
+    collapsed: { type: 'question', text: '他失去意识倒下了吗？', yes: 'cpr', no: 'thrust' },
+    cpr: { type: 'link', text: '让他平躺，确认已拨打 120，立即开始胸外按压', flow: 'cpr', next: 'mouth' },
+    mouth: { type: 'end', text: '每次开放气道时看看嘴里，看得见异物才取出，不要盲目去抠' },
+    'infant-back': {
+      type: 'info',
+      text: '婴儿脸朝下趴在你前臂上、头低于身体，用掌根在两肩胛骨之间用力拍背 5 次',
+      next: 'infant-chest',
+    },
+    'infant-chest': {
+      type: 'info',
+      text: '把婴儿翻成脸朝上，用两根手指在两乳头连线中点下方按压胸部 5 次',
+      next: 'infant-result',
+    },
+    'infant-result': { type: 'question', text: '异物出来了吗？', yes: 'done', no: 'infant-collapsed' },
+    'infant-collapsed': { type: 'question', text: '婴儿失去反应了吗？', yes: 'cpr', no: 'infant-back' },
+    done: { type: 'end', text: '异物已排出：做过冲击的人也要去医院检查' },
+  },
+};
