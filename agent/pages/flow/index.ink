@@ -17,6 +17,7 @@ import {
 } from '../../lib/flow-view.js';
 import { currentStep } from '../../lib/flow-engine.js';
 import { t } from '../../lib/strings.zh-CN.js';
+import { createSpeaker, spokenText } from '../../lib/speech.js';
 
 export default {
   data: {
@@ -39,6 +40,7 @@ export default {
       this.setData({ missing: true, title: t('notReady'), text: id, hint: t('hintEnd') });
       return;
     }
+    this.speaker = createSpeaker();
     const started = startFlow(this.flow);
     this.apply({ ...started, handled: true, effect: null });
   },
@@ -62,6 +64,8 @@ export default {
       isTimer: v.kind === 'timer',
       reviewNote: this.flow.reviewed ? '' : t('unreviewed'),
     });
+    const step = currentStep(this.flow, this.state);
+    this.speaker.sayOnce(`${this.flow.id}:${this.state.current}:${this.state.history.length}`, spokenText(step));
   },
 
   apply(result) {
@@ -77,7 +81,10 @@ export default {
     if (effect.type === 'link') {
       const url = routeFor(effect.flow);
       if (url) wx.navigateTo({ url });
-      else this.setData({ notice: t('notReady') });
+      else {
+        this.setData({ notice: t('notReady') });
+        this.speaker.sayOnce(`missing:${effect.flow}`, t('notReady'));
+      }
     }
   },
 

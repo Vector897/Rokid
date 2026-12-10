@@ -8,6 +8,7 @@
 import { Sound } from 'audio';
 import { t } from '../../lib/strings.zh-CN.js';
 import { formatSeconds } from '../../lib/flow-view.js';
+import { createSpeaker } from '../../lib/speech.js';
 import { RATE_PER_MIN, createCpr, advance, resumeNow, msUntilNext, counters } from '../../lib/metronome.js';
 
 const NOTICE_MS = 5000;
@@ -29,6 +30,8 @@ export default {
   },
 
   onLoad() {
+    this.speaker = createSpeaker();
+    this.speaker.sayOnce('cpr:setup', t('cprTrainedQuestion'));
     this.focus = 0;
     this.renderSetup();
   },
@@ -65,6 +68,7 @@ export default {
     }
     this.cpr = createCpr(mode, Date.now());
     this.setData({ isSetup: false, rate: t('cprRate').replace('{n}', RATE_PER_MIN) });
+    this.speaker.sayOnce('cpr:start', t('cprCompressInstruction'));
     this.loop();
   },
 
@@ -73,8 +77,15 @@ export default {
     const { state, events } = advance(this.cpr, now);
     this.cpr = state;
     if (events.includes('beat')) this.beat();
-    if (events.includes('switch')) this.showNotice(t('cprSwitch'), now);
-    if (events.includes('breaths')) this.showNotice('', now);
+    if (events.includes('switch')) {
+      this.showNotice(t('cprSwitch'), now);
+      this.speaker.sayOnce(`cpr:switch:${this.cpr.switchPrompts}`, t('cprSwitch'));
+    }
+    if (events.includes('breaths')) {
+      this.showNotice('', now);
+      this.speaker.sayOnce(`cpr:breaths:${this.cpr.cycles}`, t('cprBreathsInstruction'));
+    }
+    if (events.includes('resume')) this.speaker.sayOnce(`cpr:resume:${this.cpr.cycles}`, t('cprResume'));
     this.render(now);
     const wait = Math.min(250, Math.max(16, msUntilNext(this.cpr, Date.now())));
     this.loopTimer = setTimeout(() => this.loop(), wait);
@@ -136,6 +147,7 @@ export default {
       if (this.cpr.phase === 'breaths') {
         this.stopLoop();
         this.cpr = resumeNow(this.cpr, Date.now());
+        this.speaker.sayOnce(`cpr:resume:${this.cpr.cycles}`, t('cprResume'));
         this.loop();
       }
     }

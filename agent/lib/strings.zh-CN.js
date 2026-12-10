@@ -22,6 +22,7 @@ export const STRINGS = {
   cprBreathsInstruction: '开放气道，吹气 2 次，每次约 1 秒，看到胸廓起伏',
   cprSwitch: '已满 2 分钟：有人就换人按压；AED 到了立即使用',
   cprHintRun: '不要停，直到急救人员接手　返回：退出',
+  cprResume: '继续按压',
   cprHintBreaths: '吹完 2 次按确认，继续按压',
   unreviewed: '内容待专业人员复核',
 };
