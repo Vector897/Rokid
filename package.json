@@ -1,0 +1,14 @@
+{
+  "name": "rokid-first-aid",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "First-aid and quick-skill step guide for Rokid Glasses (AIUI)",
+  "main": "agent/app.js",
+  "scripts": {
+    "check": "aix check agent",
+    "preview": "aix preview agent",
+    "install:glasses": "aix install agent"
+  },
+  "license": "UNLICENSED"
+}
