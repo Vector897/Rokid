@@ -6,5 +6,8 @@
   ],
   "window": {
     "navigationBarTitleText": "急救助手"
-  }
+  },
+  "permissions": [
+    "RECORD_AUDIO"
+  ]
 }

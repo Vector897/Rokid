@@ -6,6 +6,8 @@
 
 <script setup>
 import { Sound } from 'audio';
+import wx from 'wx';
+import { createListener } from '../../lib/voice-commands.js';
 import { t } from '../../lib/strings.zh-CN.js';
 import { formatSeconds } from '../../lib/flow-view.js';
 import { createSpeaker } from '../../lib/speech.js';
@@ -31,6 +33,7 @@ export default {
 
   onLoad() {
     this.speaker = createSpeaker();
+    this.listener = createListener();
     this.speaker.sayOnce('cpr:setup', t('cprTrainedQuestion'));
     this.focus = 0;
     this.renderSetup();
@@ -38,14 +41,38 @@ export default {
 
   onHide() {
     this.stopLoop();
+    if (this.listener) this.listener.stop();
   },
 
   onShow() {
     if (this.cpr && !this.loopTimer) this.loop();
+    if (this.listener) this.listener.start((cmd) => this.onVoice(cmd));
+  },
+
+  onVoice(cmd) {
+    if (cmd === 'repeat') {
+      this.speaker.repeat();
+      return;
+    }
+    if (cmd === 'back') {
+      wx.navigateBack();
+      return;
+    }
+    if (this.data.isSetup) {
+      if (cmd === 'yes' || cmd === 'no') this.start(cmd === 'yes' ? '30:2' : 'hands-only');
+      return;
+    }
+    if ((cmd === 'next' || cmd === 'yes') && this.cpr.phase === 'breaths') {
+      this.stopLoop();
+      this.cpr = resumeNow(this.cpr, Date.now());
+      this.speaker.sayOnce(`cpr:resume:${this.cpr.cycles}`, t('cprResume'));
+      this.loop();
+    }
   },
 
   onUnload() {
     this.stopLoop();
+    if (this.listener) this.listener.stop();
     if (this.click) {
       try { this.click.destroy(); } catch (e) { /* ignore */ }
       this.click = null;

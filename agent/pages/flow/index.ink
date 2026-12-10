@@ -18,6 +18,7 @@ import {
 import { currentStep } from '../../lib/flow-engine.js';
 import { t } from '../../lib/strings.zh-CN.js';
 import { createSpeaker, spokenText } from '../../lib/speech.js';
+import { createListener } from '../../lib/voice-commands.js';
 
 export default {
   data: {
@@ -41,16 +42,43 @@ export default {
       return;
     }
     this.speaker = createSpeaker();
+    this.listener = createListener();
     const started = startFlow(this.flow);
     this.apply({ ...started, handled: true, effect: null });
   },
 
+  onShow() {
+    if (this.listener) this.listener.start((cmd) => this.onVoice(cmd));
+  },
+
   onHide() {
     this.stopTimer();
+    if (this.listener) this.listener.stop();
   },
 
   onUnload() {
     this.stopTimer();
+    if (this.listener) this.listener.stop();
+  },
+
+  onVoice(cmd) {
+    if (this.data.missing) return;
+    if (cmd === 'repeat') {
+      this.speaker.repeat();
+      return;
+    }
+    if (cmd === 'back') {
+      const result = reduceKey(this.flow, this.state, this.ui, 'Backspace');
+      if (result.effect && result.effect.type === 'exit' && !result.handled) wx.navigateBack();
+      else this.apply(result);
+      return;
+    }
+    const step = currentStep(this.flow, this.state);
+    if (step.type === 'question') {
+      if (cmd === 'yes' || cmd === 'no') this.apply(chooseOption(this.flow, this.state, cmd === 'yes' ? 0 : 1));
+      return;
+    }
+    if (cmd === 'next' || cmd === 'yes') this.apply(reduceKey(this.flow, this.state, this.ui, 'Enter'));
   },
 
   render() {
