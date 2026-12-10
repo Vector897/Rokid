@@ -28,6 +28,7 @@ export default {
   data: {
     title: '',
     text: '',
+    lines: [],
     hint: '',
     options: [],
     hasOptions: false,
@@ -112,6 +113,7 @@ export default {
     this.setData({
       title: v.title,
       text: v.text,
+      lines: v.lines.map((line, i) => ({ key: i, line })),
       hint: v.hint,
       options: v.options,
       hasOptions: v.options.length > 0,
@@ -196,7 +198,9 @@ export default {
   <view class="screen" bindtap="tapNext">
     <text ink:if="{{ statusBanner }}" class="status">{{ statusBanner }}</text>
     <text class="title">{{ title }}</text>
-    <text class="step">{{ text }}</text>
+    <view class="step">
+      <text ink:for="{{ lines }}" class="step-line">{{ item.line }}</text>
+    </view>
     <text ink:if="{{ isTimer }}" class="timer">{{ remaining }}</text>
     <view ink:if="{{ hasOptions }}" class="options">
       <button
@@ -229,10 +233,15 @@ export default {
 }
 
 .step {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+}
+
+.step-line {
   color: #40FF5E;
   font-size: 22px;
   line-height: 30px;
-  margin-bottom: 14px;
 }
 
 .timer {

@@ -1,6 +1,7 @@
 // 把流程状态转换成页面要显示的内容，并处理按键。纯逻辑，可在 Node 里测试。
 import { createSession, currentStep, next, answer, back } from './flow-engine.js';
 import { t } from './strings.zh-CN.js';
+import { wrapLines } from './typeset.js';
 
 export function startFlow(flow, now = Date.now()) {
   return { state: createSession(flow, now), ui: { focus: 0 } };
@@ -19,6 +20,7 @@ export function viewOf(flow, state, ui) {
   const base = {
     title: flow.title,
     text: step.text,
+    lines: wrapLines(step.text),
     kind: step.type,
     ended: state.ended,
     canGoBack: state.history.length > 0,

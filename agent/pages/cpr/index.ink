@@ -9,6 +9,7 @@ import { Sound } from 'audio';
 import wx from 'wx';
 import { createListener } from '../../lib/voice-commands.js';
 import { record } from '../../lib/record.js';
+import { wrapLines, CPR_TEXT } from '../../lib/typeset.js';
 import { watchDeviceStatus } from '../../lib/device-status.js';
 import { powerPolicy } from '../../lib/power.js';
 import { t } from '../../lib/strings.zh-CN.js';
@@ -27,6 +28,7 @@ export default {
     big: '',
     sub: '',
     instruction: '',
+    instructionLines: [],
     elapsed: '',
     rate: '',
     notice: '',
@@ -179,7 +181,8 @@ export default {
     this.setData({
       big: breathing ? String(c.breathSecondsLeft) : thirtyTwo ? `${c.inCycle}/30` : String(c.total),
       sub: breathing ? t('cprBreathsLabel') : t('cprCompressLabel'),
-      instruction: breathing ? t('cprBreathsInstruction') : t('cprCompressInstruction'),
+      instructionLines: wrapLines(breathing ? t('cprBreathsInstruction') : t('cprCompressInstruction'), CPR_TEXT)
+        .map((line, i) => ({ key: i, line })),
       elapsed: t('cprElapsed').replace('{t}', formatSeconds(c.elapsedSeconds)),
       hint: breathing ? t('cprHintBreaths') : t('cprHintRun'),
     });
@@ -240,7 +243,9 @@ export default {
         <text class="big {{ beatOn ? 'pulse' : '' }}">{{ big }}</text>
         <text class="sub">{{ sub }}</text>
       </view>
-      <text class="instruction">{{ instruction }}</text>
+      <view class="instruction">
+        <text ink:for="{{ instructionLines }}" class="instruction-line">{{ item.line }}</text>
+      </view>
       <text ink:if="{{ notice }}" class="notice">{{ notice }}</text>
       <text class="hint">{{ hint }}</text>
     </view>
@@ -337,10 +342,15 @@ export default {
 }
 
 .instruction {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.instruction-line {
   color: rgba(64, 255, 94, 0.72);
   font-size: 16px;
   line-height: 22px;
-  margin-bottom: 8px;
 }
 
 .notice {
