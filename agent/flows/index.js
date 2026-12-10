@@ -6,8 +6,17 @@ import stroke from './stroke.js';
 import bleeding from './bleeding.js';
 import burn from './burn.js';
 import recovery from './recovery.js';
+import extinguisher from './extinguisher.js';
+import gasLeak from './gas-leak.js';
+import fireEscape from './fire-escape.js';
+import earthquake from './earthquake.js';
+import jumpStart from './jump-start.js';
+import spareTire from './spare-tire.js';
 
-const ALL = [triage, aed, choking, stroke, bleeding, burn, recovery];
+const ALL = [
+  triage, aed, choking, stroke, bleeding, burn, recovery,
+  extinguisher, gasLeak, fireEscape, earthquake, jumpStart, spareTire,
+];
 
 export const FLOWS = Object.fromEntries(ALL.map((flow) => [flow.id, flow]));
 

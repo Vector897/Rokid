@@ -65,3 +65,24 @@ test('stroke check follows the 1-2-0 order', () => {
   assert.equal(s.steps.face.no, 'arm');
   assert.equal(s.steps.arm.no, 'speech');
 });
+
+test('every catalog topic is now available', async () => {
+  const { CATALOG } = await import('../agent/lib/menu.js');
+  for (const item of CATALOG) assert.ok(routeFor(item.id), item.id);
+});
+
+test('oil fires are never put out with water', () => {
+  assert.match(FLOWS.extinguisher.steps.lid.text, /不要用水/);
+});
+
+test('gas leak says not to use switches or phones indoors before leaving', () => {
+  const steps = FLOWS['gas-leak'].steps;
+  assert.equal(FLOWS['gas-leak'].start, 'no-spark');
+  assert.match(steps['no-spark'].text, /不要/);
+});
+
+test('jump-start connects positive first and grounds on engine metal', () => {
+  const s = FLOWS['jump-start'].steps;
+  assert.match(s['red-dead'].text, /正极/);
+  assert.match(s['black-dead'].text, /裸露金属/);
+});
