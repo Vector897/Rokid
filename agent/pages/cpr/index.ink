@@ -9,6 +9,8 @@ import { Sound } from 'audio';
 import wx from 'wx';
 import { createListener } from '../../lib/voice-commands.js';
 import { record } from '../../lib/record.js';
+import { watchDeviceStatus } from '../../lib/device-status.js';
+import { powerPolicy } from '../../lib/power.js';
 import { t } from '../../lib/strings.zh-CN.js';
 import { formatSeconds } from '../../lib/flow-view.js';
 import { createSpeaker } from '../../lib/speech.js';
@@ -30,6 +32,7 @@ export default {
     notice: '',
     beatOn: false,
     hint: '',
+    statusBanner: '',
   },
 
   onLoad() {
@@ -42,12 +45,32 @@ export default {
 
   onHide() {
     this.stopLoop();
-    if (this.listener) this.listener.stop();
+    this.stopStatus();
   },
 
   onShow() {
     if (this.cpr && !this.loopTimer) this.loop();
-    if (this.listener) this.listener.start((cmd) => this.onVoice(cmd));
+    this.status = watchDeviceStatus((s) => this.applyStatus(s));
+  },
+
+  onNetworkStatus(event) {
+    if (this.status) this.status.setOnline(event.online);
+  },
+
+  applyStatus(status) {
+    const policy = powerPolicy(status);
+    this.speaker.setEnabled(policy.speechAllowed);
+    if (policy.listenAllowed) this.listener.start((cmd) => this.onVoice(cmd));
+    else this.listener.stop();
+    if (policy.banner !== this.data.statusBanner) this.setData({ statusBanner: policy.banner });
+  },
+
+  stopStatus() {
+    if (this.status) {
+      this.status.stop();
+      this.status = null;
+    }
+    if (this.listener) this.listener.stop();
   },
 
   onVoice(cmd) {
@@ -74,7 +97,7 @@ export default {
   onUnload() {
     if (this.cpr) record(t('cprLogStop').replace('{n}', this.cpr.totalCompressions));
     this.stopLoop();
-    if (this.listener) this.listener.stop();
+    this.stopStatus();
     if (this.click) {
       try { this.click.destroy(); } catch (e) { /* ignore */ }
       this.click = null;
@@ -194,6 +217,7 @@ export default {
 
 <page>
   <view class="screen">
+    <text ink:if="{{ statusBanner }}" class="status">{{ statusBanner }}</text>
     <view ink:if="{{ isSetup }}" class="pane">
       <text class="title">心肺复苏</text>
       <text class="question">{{ question }}</text>
@@ -333,5 +357,14 @@ export default {
   color: rgba(64, 255, 94, 0.48);
   font-size: 12px;
   line-height: 16px;
+}
+.status {
+  color: #40FF5E;
+  font-size: 12px;
+  line-height: 16px;
+  border: 1px solid rgba(64, 255, 94, 0.48);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-bottom: 6px;
 }
 </style>

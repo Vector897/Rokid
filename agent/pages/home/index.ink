@@ -9,6 +9,8 @@ import wx from 'wx';
 import { t } from '../../lib/strings.zh-CN.js';
 import { routeFor } from '../../flows/index.js';
 import { CATALOG, GROUP_LABELS, availableItems, moveFocus, visibleWindow } from '../../lib/menu.js';
+import { watchDeviceStatus } from '../../lib/device-status.js';
+import { powerPolicy } from '../../lib/power.js';
 
 const PAGE_SIZE = 4;
 
@@ -21,12 +23,33 @@ export default {
     menuHint: t('menuHint'),
     rows: [],
     pageInfo: '',
+    statusBanner: '',
   },
 
   onLoad() {
     this.items = availableItems(CATALOG, routeFor);
     this.focus = 0;
     this.render();
+  },
+
+  onShow() {
+    this.status = watchDeviceStatus((s) => {
+      const banner = powerPolicy(s).banner;
+      if (banner !== this.data.statusBanner) this.setData({ statusBanner: banner });
+    });
+  },
+
+  onHide() {
+    if (this.status) this.status.stop();
+    this.status = null;
+  },
+
+  onUnload() {
+    this.onHide();
+  },
+
+  onNetworkStatus(event) {
+    if (this.status) this.status.setOnline(event.online);
   },
 
   render() {
@@ -63,6 +86,7 @@ export default {
 
 <page>
   <view class="container">
+    <text ink:if="{{ statusBanner }}" class="status">{{ statusBanner }}</text>
     <view class="header">
       <text class="title">{{ title }}</text>
       <text class="alert">{{ callFirst }}</text>
@@ -167,5 +191,14 @@ export default {
   color: rgba(64, 255, 94, 0.24);
   font-size: 10px;
   line-height: 14px;
+}
+.status {
+  color: #40FF5E;
+  font-size: 12px;
+  line-height: 16px;
+  border: 1px solid rgba(64, 255, 94, 0.48);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-bottom: 6px;
 }
 </style>

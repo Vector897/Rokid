@@ -21,6 +21,8 @@ import { createSpeaker, spokenText } from '../../lib/speech.js';
 import { createListener } from '../../lib/voice-commands.js';
 import { describeAction } from '../../lib/timeline.js';
 import { record } from '../../lib/record.js';
+import { watchDeviceStatus } from '../../lib/device-status.js';
+import { powerPolicy } from '../../lib/power.js';
 
 export default {
   data: {
@@ -34,6 +36,7 @@ export default {
     notice: '',
     missing: false,
     reviewNote: '',
+    statusBanner: '',
   },
 
   onLoad(query) {
@@ -51,16 +54,37 @@ export default {
   },
 
   onShow() {
-    if (this.listener) this.listener.start((cmd) => this.onVoice(cmd));
+    if (!this.flow) return;
+    this.status = watchDeviceStatus((s) => this.applyStatus(s));
   },
 
   onHide() {
     this.stopTimer();
-    if (this.listener) this.listener.stop();
+    this.stopStatus();
   },
 
   onUnload() {
     this.stopTimer();
+    this.stopStatus();
+  },
+
+  onNetworkStatus(event) {
+    if (this.status) this.status.setOnline(event.online);
+  },
+
+  applyStatus(status) {
+    const policy = powerPolicy(status);
+    this.speaker.setEnabled(policy.speechAllowed);
+    if (policy.listenAllowed) this.listener.start((cmd) => this.onVoice(cmd));
+    else this.listener.stop();
+    if (policy.banner !== this.data.statusBanner) this.setData({ statusBanner: policy.banner });
+  },
+
+  stopStatus() {
+    if (this.status) {
+      this.status.stop();
+      this.status = null;
+    }
     if (this.listener) this.listener.stop();
   },
 
@@ -172,6 +196,7 @@ export default {
 
 <page>
   <view class="screen" bindtap="tapNext">
+    <text ink:if="{{ statusBanner }}" class="status">{{ statusBanner }}</text>
     <text class="title">{{ title }}</text>
     <text class="step">{{ text }}</text>
     <text ink:if="{{ isTimer }}" class="timer">{{ remaining }}</text>
@@ -261,5 +286,14 @@ export default {
   font-size: 10px;
   line-height: 14px;
   margin-top: 6px;
+}
+.status {
+  color: #40FF5E;
+  font-size: 12px;
+  line-height: 16px;
+  border: 1px solid rgba(64, 255, 94, 0.48);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-bottom: 6px;
 }
 </style>
