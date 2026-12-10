@@ -20,6 +20,7 @@ export default {
     callFirst: t('callFirst'),
     disclaimer: t('disclaimer'),
     goodSamaritan: t('goodSamaritan'),
+    unreviewed: t('unreviewed'),
     menuHint: t('menuHint'),
     rows: [],
     pageInfo: '',
@@ -106,7 +107,8 @@ export default {
       <text class="hint">{{ menuHint }}</text>
       <text class="hint">{{ pageInfo }}</text>
     </view>
-    <text class="note">{{ disclaimer }}　{{ goodSamaritan }}</text>
+    <text class="note">{{ disclaimer }}，{{ unreviewed }}</text>
+    <text class="note">{{ goodSamaritan }}</text>
   </view>
 </page>
 
@@ -163,8 +165,8 @@ export default {
 
 .tag {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   margin-right: 10px;
 }
 
@@ -183,19 +185,19 @@ export default {
 
 .hint {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .note {
-  color: rgba(64, 255, 94, 0.24);
-  font-size: 10px;
-  line-height: 14px;
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 14px;
+  line-height: 20px;
 }
 .status {
   color: #40FF5E;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   border: 1px solid rgba(64, 255, 94, 0.48);
   border-radius: 6px;
   padding: 2px 6px;

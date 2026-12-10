@@ -35,7 +35,6 @@ export default {
     remaining: '',
     notice: '',
     missing: false,
-    reviewNote: '',
     statusBanner: '',
   },
 
@@ -117,7 +116,6 @@ export default {
       options: v.options,
       hasOptions: v.options.length > 0,
       isTimer: v.kind === 'timer',
-      reviewNote: this.flow.reviewed ? '' : t('unreviewed'),
     });
     const step = currentStep(this.flow, this.state);
     this.speaker.sayOnce(`${this.flow.id}:${this.state.current}:${this.state.history.length}`, spokenText(step));
@@ -210,7 +208,6 @@ export default {
     </view>
     <text ink:if="{{ notice }}" class="notice">{{ notice }}</text>
     <text class="hint">{{ hint }}</text>
-    <text class="review">{{ reviewNote }}</text>
   </view>
 </page>
 
@@ -277,20 +274,14 @@ export default {
 
 .hint {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.review {
-  color: rgba(64, 255, 94, 0.24);
-  font-size: 10px;
-  line-height: 14px;
-  margin-top: 6px;
-}
 .status {
   color: #40FF5E;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   border: 1px solid rgba(64, 255, 94, 0.48);
   border-radius: 6px;
   padding: 2px 6px;

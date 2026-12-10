@@ -90,8 +90,8 @@ export default {
 
 .header {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   margin-bottom: 8px;
 }
 
@@ -109,7 +109,7 @@ export default {
 
 .hint {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 </style>

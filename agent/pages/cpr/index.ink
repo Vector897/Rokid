@@ -308,8 +308,8 @@ export default {
 
 .meta {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .counter {
@@ -355,13 +355,13 @@ export default {
 
 .hint {
   color: rgba(64, 255, 94, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 .status {
   color: #40FF5E;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   border: 1px solid rgba(64, 255, 94, 0.48);
   border-radius: 6px;
   padding: 2px 6px;
