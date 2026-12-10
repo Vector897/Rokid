@@ -1,5 +1,5 @@
 // 把流程状态转换成页面要显示的内容，并处理按键。纯逻辑，可在 Node 里测试。
-import { createSession, currentStep, next, answer, back } from './flow-engine.js';
+import { createSession, currentStep, next, answer, back, stepsToEnd } from './flow-engine.js';
 import { t } from './strings.zh-CN.js';
 import { wrapLines } from './typeset.js';
 
@@ -14,6 +14,11 @@ export function formatSeconds(total) {
   return `${m}:${String(r).padStart(2, '0')}`;
 }
 
+export function progressText(stepNumber, remaining) {
+  if (remaining === 0) return t('progressLast').replace('{n}', stepNumber);
+  return t('progress').replace('{n}', stepNumber).replace('{m}', remaining);
+}
+
 // 页面渲染用的数据。
 export function viewOf(flow, state, ui) {
   const step = currentStep(flow, state);
@@ -21,6 +26,7 @@ export function viewOf(flow, state, ui) {
     title: flow.title,
     text: step.text,
     lines: wrapLines(step.text),
+    progress: progressText(state.history.length + 1, stepsToEnd(flow, state.current)),
     kind: step.type,
     ended: state.ended,
     canGoBack: state.history.length > 0,

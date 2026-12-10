@@ -27,6 +27,7 @@ import { powerPolicy } from '../../lib/power.js';
 export default {
   data: {
     title: '',
+    progress: '',
     text: '',
     lines: [],
     hint: '',
@@ -112,6 +113,7 @@ export default {
     const v = viewOf(this.flow, this.state, this.ui);
     this.setData({
       title: v.title,
+      progress: v.progress,
       text: v.text,
       lines: v.lines.map((line, i) => ({ key: i, line })),
       hint: v.hint,
@@ -197,7 +199,10 @@ export default {
 <page>
   <view class="screen" bindtap="tapNext">
     <text ink:if="{{ statusBanner }}" class="status">{{ statusBanner }}</text>
-    <text class="title">{{ title }}</text>
+    <view class="top">
+      <text class="title">{{ title }}</text>
+      <text class="progress">{{ progress }}</text>
+    </view>
     <view class="step">
       <text ink:for="{{ lines }}" class="step-line">{{ item.line }}</text>
     </view>
@@ -225,11 +230,23 @@ export default {
   box-sizing: border-box;
 }
 
+.top {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
 .title {
   color: rgba(64, 255, 94, 0.48);
   font-size: 14px;
   line-height: 18px;
-  margin-bottom: 10px;
+}
+
+.progress {
+  color: rgba(64, 255, 94, 0.72);
+  font-size: 14px;
+  line-height: 18px;
 }
 
 .step {

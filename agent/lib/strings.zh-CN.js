@@ -12,6 +12,8 @@ export const STRINGS = {
   hintTimer: '计时中　确认：跳过',
   hintLink: '确认：进入',
   hintEnd: '确认：结束',
+  progress: '第 {n} 步 · 还剩约 {m} 步',
+  progressLast: '第 {n} 步 · 最后一步',
   notReady: '该流程尚未上线',
   cprTrainedQuestion: '你受过心肺复苏培训吗？（没有就选"否"，只按压不吹气）',
   cprRate: '每分钟 {n} 次',

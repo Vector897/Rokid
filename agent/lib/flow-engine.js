@@ -136,3 +136,27 @@ export function back(flow, state, now = Date.now()) {
     log: Object.freeze([...state.log, { at: now, step: state.current, action: 'back' }]),
   });
 }
+
+// 从某一步到结束最少还要几步（不含当前这一步）。流程有分支，取最短的一条。
+export function stepsToEnd(flow, stepId) {
+  const isTerminal = (id) => {
+    const step = flow.steps[id];
+    return step.type === 'end' || (step.type !== 'question' && step.next == null);
+  };
+  if (isTerminal(stepId)) return 0;
+  const seen = new Set([stepId]);
+  let frontier = [stepId];
+  for (let depth = 1; frontier.length; depth++) {
+    const nextFrontier = [];
+    for (const id of frontier) {
+      for (const target of targetsOf(flow.steps[id])) {
+        if (seen.has(target)) continue;
+        if (isTerminal(target)) return depth;
+        seen.add(target);
+        nextFrontier.push(target);
+      }
+    }
+    frontier = nextFrontier;
+  }
+  return 0;
+}

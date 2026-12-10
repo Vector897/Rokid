@@ -7,6 +7,7 @@ import {
   chooseOption,
   timerDone,
   formatSeconds,
+  progressText,
 } from '../agent/lib/flow-view.js';
 import { validateFlow } from '../agent/lib/flow-engine.js';
 import { FLOWS, getFlow, routeFor } from '../agent/flows/index.js';
@@ -130,4 +131,10 @@ test('AED flow warns not to touch during analysis and returns to CPR either way'
   assert.match(aed.steps.analyze.text, /别碰/);
   assert.equal(aed.steps['cpr-after-shock'].flow, 'cpr');
   assert.equal(aed.steps['cpr-no-shock'].flow, 'cpr');
+});
+
+test('progress shows the step number and the shortest remaining count', () => {
+  const { state, ui } = startFlow(flow, 0);
+  assert.equal(viewOf(flow, state, ui).progress, '第 1 步 · 还剩约 3 步');
+  assert.equal(progressText(4, 0), '第 4 步 · 最后一步');
 });

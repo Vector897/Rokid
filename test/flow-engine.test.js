@@ -7,6 +7,7 @@ import {
   next,
   answer,
   back,
+  stepsToEnd,
 } from '../agent/lib/flow-engine.js';
 
 const sample = {
@@ -114,4 +115,13 @@ test('states are immutable', () => {
   assert.equal(s.current, 'call');
   assert.notEqual(moved, s);
   assert.throws(() => { s.current = 'x'; });
+});
+
+test('stepsToEnd takes the shortest branch and is 0 at the end', () => {
+  // call -> responsive -> recovery(next null) : 2 more steps after call
+  assert.equal(stepsToEnd(sample, 'call'), 2);
+  assert.equal(stepsToEnd(sample, 'responsive'), 1);
+  assert.equal(stepsToEnd(sample, 'recovery'), 0);
+  assert.equal(stepsToEnd(sample, 'done'), 0);
+  assert.equal(stepsToEnd(sample, 'cool'), 2);
 });
