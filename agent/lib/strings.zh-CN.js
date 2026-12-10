@@ -13,6 +13,16 @@ export const STRINGS = {
   hintLink: '确认：进入',
   hintEnd: '确认：结束',
   notReady: '该流程尚未上线',
+  cprTrainedQuestion: '你受过心肺复苏培训吗？（没有就选"否"，只按压不吹气）',
+  cprRate: '每分钟 {n} 次',
+  cprElapsed: '已进行 {t}',
+  cprCompressLabel: '按压',
+  cprBreathsLabel: '人工呼吸',
+  cprCompressInstruction: '双手掌根叠放胸部正中，跟着节拍用力下压 5–6 厘米，每次让胸廓完全回弹',
+  cprBreathsInstruction: '开放气道，吹气 2 次，每次约 1 秒，看到胸廓起伏',
+  cprSwitch: '已满 2 分钟：有人就换人按压；AED 到了立即使用',
+  cprHintRun: '不要停，直到急救人员接手　返回：退出',
+  cprHintBreaths: '吹完 2 次按确认，继续按压',
   unreviewed: '内容待专业人员复核',
 };
 

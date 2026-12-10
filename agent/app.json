@@ -1,7 +1,8 @@
 {
   "pages": [
     "pages/home/index",
-    "pages/flow/index"
+    "pages/flow/index",
+    "pages/cpr/index"
   ],
   "window": {
     "navigationBarTitleText": "急救助手"

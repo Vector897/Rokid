@@ -1,0 +1,293 @@
+<script def>
+{
+  "navigationBarTitleText": "心肺复苏"
+}
+</script>
+
+<script setup>
+import { Sound } from 'audio';
+import { t } from '../../lib/strings.zh-CN.js';
+import { formatSeconds } from '../../lib/flow-view.js';
+import { RATE_PER_MIN, createCpr, advance, resumeNow, msUntilNext, counters } from '../../lib/metronome.js';
+
+const NOTICE_MS = 5000;
+
+export default {
+  data: {
+    stage: 'setup',
+    isSetup: true,
+    question: t('cprTrainedQuestion'),
+    options: [],
+    big: '',
+    sub: '',
+    instruction: '',
+    elapsed: '',
+    rate: '',
+    notice: '',
+    beatOn: false,
+    hint: '',
+  },
+
+  onLoad() {
+    this.focus = 0;
+    this.renderSetup();
+  },
+
+  onHide() {
+    this.stopLoop();
+  },
+
+  onShow() {
+    if (this.cpr && !this.loopTimer) this.loop();
+  },
+
+  onUnload() {
+    this.stopLoop();
+    if (this.click) {
+      try { this.click.destroy(); } catch (e) { /* ignore */ }
+      this.click = null;
+    }
+  },
+
+  renderSetup() {
+    this.setData({
+      isSetup: true,
+      options: [t('yes'), t('no')].map((label, i) => ({ label, index: i, focused: this.focus === i })),
+      hint: t('hintQuestion'),
+    });
+  },
+
+  start(mode) {
+    try {
+      this.click = new Sound('/assets/click.wav');
+    } catch (e) {
+      this.click = null;
+    }
+    this.cpr = createCpr(mode, Date.now());
+    this.setData({ isSetup: false, rate: t('cprRate').replace('{n}', RATE_PER_MIN) });
+    this.loop();
+  },
+
+  loop() {
+    const now = Date.now();
+    const { state, events } = advance(this.cpr, now);
+    this.cpr = state;
+    if (events.includes('beat')) this.beat();
+    if (events.includes('switch')) this.showNotice(t('cprSwitch'), now);
+    if (events.includes('breaths')) this.showNotice('', now);
+    this.render(now);
+    const wait = Math.min(250, Math.max(16, msUntilNext(this.cpr, Date.now())));
+    this.loopTimer = setTimeout(() => this.loop(), wait);
+  },
+
+  stopLoop() {
+    if (this.loopTimer) {
+      clearTimeout(this.loopTimer);
+      this.loopTimer = null;
+    }
+    if (this.flashTimer) {
+      clearTimeout(this.flashTimer);
+      this.flashTimer = null;
+    }
+  },
+
+  beat() {
+    if (this.click) {
+      try { this.click.play(); } catch (e) { this.click = null; }
+    }
+    this.setData({ beatOn: true });
+    if (this.flashTimer) clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => this.setData({ beatOn: false }), 120);
+  },
+
+  showNotice(text, now) {
+    this.noticeUntil = text ? now + NOTICE_MS : 0;
+    this.setData({ notice: text });
+  },
+
+  render(now) {
+    const c = counters(this.cpr, now);
+    const breathing = this.cpr.phase === 'breaths';
+    const thirtyTwo = this.cpr.mode === '30:2';
+    if (this.noticeUntil && now > this.noticeUntil) this.showNotice('', now);
+    this.setData({
+      big: breathing ? String(c.breathSecondsLeft) : thirtyTwo ? `${c.inCycle}/30` : String(c.total),
+      sub: breathing ? t('cprBreathsLabel') : t('cprCompressLabel'),
+      instruction: breathing ? t('cprBreathsInstruction') : t('cprCompressInstruction'),
+      elapsed: t('cprElapsed').replace('{t}', formatSeconds(c.elapsedSeconds)),
+      hint: breathing ? t('cprHintBreaths') : t('cprHintRun'),
+    });
+  },
+
+  onKeyUp(event) {
+    if (this.data.isSetup) {
+      if (event.code === 'ArrowUp' || event.code === 'ArrowDown') {
+        event.preventDefault();
+        this.focus = this.focus === 0 ? 1 : 0;
+        this.renderSetup();
+      } else if (event.code === 'Enter') {
+        event.preventDefault();
+        this.start(this.focus === 0 ? '30:2' : 'hands-only');
+      }
+      return;
+    }
+    if (event.code === 'Enter') {
+      event.preventDefault();
+      if (this.cpr.phase === 'breaths') {
+        this.stopLoop();
+        this.cpr = resumeNow(this.cpr, Date.now());
+        this.loop();
+      }
+    }
+  },
+
+  tapOption(event) {
+    const dataset = (event.currentTarget && event.currentTarget.dataset) || event.target.dataset || {};
+    this.start(Number(dataset.index) === 0 ? '30:2' : 'hands-only');
+  },
+};
+</script>
+
+<page>
+  <view class="screen">
+    <view ink:if="{{ isSetup }}" class="pane">
+      <text class="title">心肺复苏</text>
+      <text class="question">{{ question }}</text>
+      <view class="options">
+        <button
+          ink:for="{{ options }}"
+          class="option {{ item.focused ? 'focused' : '' }}"
+          data-index="{{ item.index }}"
+          bindtap="tapOption"
+        >{{ item.label }}</button>
+      </view>
+      <text class="hint">{{ hint }}</text>
+    </view>
+    <view ink:else class="pane">
+      <view class="top">
+        <text class="meta">{{ elapsed }}</text>
+        <text class="meta">{{ rate }}</text>
+      </view>
+      <view class="counter">
+        <text class="big {{ beatOn ? 'pulse' : '' }}">{{ big }}</text>
+        <text class="sub">{{ sub }}</text>
+      </view>
+      <text class="instruction">{{ instruction }}</text>
+      <text ink:if="{{ notice }}" class="notice">{{ notice }}</text>
+      <text class="hint">{{ hint }}</text>
+    </view>
+  </view>
+</page>
+
+<style>
+.screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100vh;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 14px;
+  line-height: 18px;
+  margin-bottom: 10px;
+}
+
+.question {
+  color: #40FF5E;
+  font-size: 22px;
+  line-height: 30px;
+  margin-bottom: 14px;
+}
+
+.options {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 14px;
+}
+
+.option {
+  color: rgba(64, 255, 94, 0.72);
+  border: 1px solid rgba(64, 255, 94, 0.48);
+  border-radius: 10px;
+  width: 96px;
+  line-height: 36px;
+  font-size: 20px;
+  text-align: center;
+  margin-right: 16px;
+}
+
+.option.focused {
+  color: #40FF5E;
+  border: 2px solid #40FF5E;
+  background-color: rgba(64, 255, 94, 0.12);
+}
+
+.top {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.meta {
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.counter {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.big {
+  color: rgba(64, 255, 94, 0.72);
+  font-size: 64px;
+  line-height: 70px;
+  margin-right: 14px;
+}
+
+.big.pulse {
+  color: #40FF5E;
+}
+
+.sub {
+  color: #40FF5E;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.instruction {
+  color: rgba(64, 255, 94, 0.72);
+  font-size: 16px;
+  line-height: 22px;
+  margin-bottom: 8px;
+}
+
+.notice {
+  color: #40FF5E;
+  font-size: 16px;
+  line-height: 22px;
+  border: 1px solid #40FF5E;
+  border-radius: 8px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.hint {
+  color: rgba(64, 255, 94, 0.48);
+  font-size: 12px;
+  line-height: 16px;
+}
+</style>

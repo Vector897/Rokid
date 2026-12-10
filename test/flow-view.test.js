@@ -119,3 +119,7 @@ test('triage starts with scene safety and reaches CPR when not breathing', () =>
   const r = reduceKey(triage, state, ui, 'Enter', 5);
   assert.deepEqual(r.effect, { type: 'link', flow: 'cpr' });
 });
+
+test('CPR opens its dedicated metronome page', () => {
+  assert.equal(routeFor('cpr'), '/pages/cpr/index');
+});

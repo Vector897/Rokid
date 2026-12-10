@@ -6,7 +6,9 @@ export const FLOWS = {
 };
 
 // 有专门页面的流程，不走通用步骤页。
-export const DEDICATED_PAGES = {};
+export const DEDICATED_PAGES = {
+  cpr: '/pages/cpr/index',
+};
 
 export function getFlow(id) {
   return Object.prototype.hasOwnProperty.call(FLOWS, id) ? FLOWS[id] : null;
