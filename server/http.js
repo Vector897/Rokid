@@ -118,6 +118,9 @@ export function createVoiceHandler({ service, authorize, allowedOrigins = [], lo
       if (request.method === 'OPTIONS') {
         response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
         response.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+        // 浏览器里的模拟调试访问本机后端时，Chrome 要求这个头（Private Network Access）。
+        if (request.headers['access-control-request-private-network'] === 'true')
+          response.setHeader('Access-Control-Allow-Private-Network', 'true');
         response.writeHead(204);
         response.end();
         return;
