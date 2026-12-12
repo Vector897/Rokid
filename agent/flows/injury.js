@@ -7,7 +7,7 @@ export default {
   start: 'which',
   steps: {
     which: { image: 'cool-water', type: 'question', text: '是被开水、热油或火烫伤、烧伤的吗？', yes: 'burn', no: 'bleed' },
-    burn: { type: 'link', text: '烫伤：先冲凉水，眼镜帮你计时 20 分钟', flow: 'burn', next: 'done' },
+    burn: { image: 'cool-water', type: 'link', text: '烫伤：先冲凉水，眼镜帮你计时 20 分钟', flow: 'burn', next: 'done' },
     bleed: { image: 'press-wound', type: 'link', text: '出血：马上用布直接用力压住伤口', flow: 'bleeding', next: 'done' },
     done: { type: 'end', text: '处理完毕；伤势重或止不住时拨打 120' },
   },

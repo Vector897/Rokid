@@ -35,7 +35,7 @@ export function createNotifier(setPopup, schedule = (fn, ms) => setTimeout(fn, m
       show({ title: `正在发送给 ${DEMO_CONTACT.name}…`, lines: [parts.join(' · ')], demo: true, state: 'sending' });
       later(() => {
         show({
-          title: `✓ 已送达 ${DEMO_CONTACT.name}（${DEMO_CONTACT.channel}）`,
+          title: `已送达 ${DEMO_CONTACT.name}（${DEMO_CONTACT.channel}）`,
           lines: [parts.join(' · '), address ? address : ''].filter(Boolean),
           demo: true,
           state: 'done',
