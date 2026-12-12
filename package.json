@@ -12,7 +12,8 @@
     "install:glasses": "aix install agent",
     "server": "npm --prefix server start",
     "pack": "node scripts/pack.js",
-    "server:global": "npm --prefix server run start:global"
+    "server:global": "npm --prefix server run start:global",
+    "stage": "node scripts/pack.js --dir"
   },
   "license": "UNLICENSED"
 }

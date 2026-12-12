@@ -5,3 +5,4 @@ server/.env.*
 !server/.env.agora.example
 agent/configuration.local.js
 *.aix
+dist/
