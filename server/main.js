@@ -27,6 +27,7 @@ const createAgent = createAgoraAgentFactory({
   area,
   enableRtm: inlineAgent,
   enableInterruption: true,
+  salMode: process.env.AGORA_SAL_MODE ?? 'locking',
   asrLanguage: process.env.AGORA_ASR_LANGUAGE || undefined,
   log,
 });

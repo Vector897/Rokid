@@ -19,6 +19,7 @@ export function createAgoraAgentFactory({
   enableRtm = false,
   enableInterruption,
   asrLanguage,
+  salMode,
   log = () => {},
 }) {
   if ((!inlineAgent && !pipelineId) || !['AP', 'CN', 'US', 'EU'].includes(area))
@@ -74,7 +75,11 @@ export function createAgoraAgentFactory({
       }
     },
   });
-  return ({ sessionId, channel, uid, botUid, maxDurationSeconds, tools = [] }) => {
+  // 选择性注意力锁定（SAL）：现场人多时只听戴眼镜的人。云端拒绝该参数时自动去掉重试一次。
+  const sal = inlineAgent && salMode && salMode !== 'off' ? salMode : null;
+  return ({ sessionId, channel, uid, botUid, maxDurationSeconds, tools = [], context = '' }) => {
+    let useSal = Boolean(sal);
+    let salRetried = false;
     if (
       typeof uid !== 'string' ||
       typeof botUid !== 'string' ||
@@ -154,10 +159,12 @@ export function createAgoraAgentFactory({
                         advanced_features: {
                           ...(enableRtm ? { enable_rtm: true } : {}),
                           ...(tools.length ? { enable_tools: true } : {}),
+                          ...(useSal ? { enable_sal: true } : {}),
                         },
                       }
                     : {}),
                   ...(enableRtm ? { parameters: { data_channel: 'rtm' } } : {}),
+                  ...(useSal ? { sal: { sal_mode: sal } } : {}),
                   ...(inlineAgent
                     ? {
                         asr: models.asr,
@@ -166,7 +173,9 @@ export function createAgoraAgentFactory({
                           system_messages: [
                             {
                               role: 'system',
-                              content: firstAidInstructions,
+                              content: context
+                                ? `${firstAidInstructions}\n\n眼镜传来的当前现场状态：${context}`
+                                : firstAidInstructions,
                             },
                           ],
                           max_history: 15,
@@ -223,6 +232,12 @@ export function createAgoraAgentFactory({
             cloudEndpoint: client.getCurrentURL(),
             ...errorInfo(error),
           });
+          if (useSal && !salRetried && error.statusCode >= 400 && error.statusCode < 500) {
+            salRetried = true;
+            useSal = false;
+            log('agent.sal_fallback', { sessionId, channel, status: error.statusCode });
+            return this.start();
+          }
           // A lost HTTP response does not prove that the cloud failed to create the agent.
           uncertainUntil = Date.now() + 60_000;
           throw error;

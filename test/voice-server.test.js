@@ -80,3 +80,10 @@ test('Global with own keys switches to bring-your-own per category', () => {
   assert.equal(m.tts.params.key, 'intl');
   assert.equal(m.tts.params.url, 'wss://api-uw.minimax.io/ws/v1/t2a_v2');
 });
+
+test('glasses context is trimmed to one short line', async () => {
+  const { cleanContext } = await import('../server/sessions.js');
+  assert.equal(cleanContext('心肺复苏\n已进行 1 分钟<script>'), '心肺复苏 已进行 1 分钟script');
+  assert.equal(cleanContext(42), '');
+  assert.equal(cleanContext('长'.repeat(300)).length, 200);
+});

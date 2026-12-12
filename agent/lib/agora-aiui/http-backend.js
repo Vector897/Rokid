@@ -156,8 +156,12 @@ export function createHttpVoiceBackend({
   }
 
   return Object.freeze({
-    async createSession({ signal, tools, captionMode } = {}) {
-      const body = tools?.length ? { tools } : undefined;
+    async createSession({ signal, tools, captionMode, context } = {}) {
+      const extra = {
+        ...(tools?.length ? { tools } : {}),
+        ...(typeof context === 'string' && context ? { context: context.slice(0, 200) } : {}),
+      };
+      const body = Object.keys(extra).length ? extra : undefined;
       let reservation;
       if (captionMode === 'relay') {
         reservation = await request('', {

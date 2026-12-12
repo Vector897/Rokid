@@ -158,7 +158,8 @@ export function createVoiceHandler({ service, authorize, allowedOrigins = [], lo
           !body ||
           typeof body !== 'object' ||
           Array.isArray(body) ||
-          Object.keys(body).some((key) => key !== 'tools' && key !== 'captionMode') ||
+          Object.keys(body).some((key) => key !== 'tools' && key !== 'captionMode' && key !== 'context') ||
+          (Object.hasOwn(body, 'context') && (typeof body.context !== 'string' || body.context.length > 400)) ||
           (Object.hasOwn(body, 'captionMode') && body.captionMode !== 'relay') ||
           (Object.hasOwn(body, 'tools') && !Array.isArray(body.tools)) ||
           (hasBody && !Object.keys(body).length)

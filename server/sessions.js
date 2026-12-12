@@ -9,6 +9,12 @@ import { ServiceError } from './errors.js';
 import { errorInfo } from './logging.js';
 export { ServiceError } from './errors.js';
 
+// 眼镜带来的现场状态（例如"心肺复苏已进行 1 分 20 秒"）：只保留一行短文字。
+export function cleanContext(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\r\n\t]+/g, ' ').replace(/[<>{}]/g, '').trim().slice(0, 200);
+}
+
 function photoMimeType(bytes) {
   if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
@@ -151,7 +157,7 @@ export function createSessionService({
   }
 
   return {
-    createSession(owner, { tools = [], captionMode } = {}) {
+    createSession(owner, { tools = [], captionMode, context } = {}) {
       if (closing) throw new ServiceError(503, 'SERVER_STOPPING');
       if (captionMode !== undefined && captionMode !== 'relay')
         throw new ServiceError(400, 'INVALID_SESSION_OPTIONS');
@@ -180,6 +186,7 @@ export function createSessionService({
         deadline: now() + maxDurationMs,
         closing: false,
         stopped: false,
+        context: cleanContext(context),
       };
       if (definitions.length)
         record.tools = createToolRelay({
@@ -238,6 +245,7 @@ export function createSessionService({
             botUid: record.botUid,
             maxDurationSeconds: Math.ceil(maxDurationMs / 1000),
             tools: record.tools?.cloudTools,
+            context: record.context,
           });
           await record.agent.start();
           record.started = true;
