@@ -67,7 +67,7 @@
 | 急救 | 有人倒地（分诊）、心肺复苏、AED 使用、气道异物（含 1 岁以下婴儿）、中风识别（中风 120）、大出血止血、烫伤和烧伤、侧卧复原体位 |
 | 速成技能 | 灭火器使用、燃气泄漏、火灾逃生、地震避险、汽车搭电启动、更换备胎 |
 | 心肺复苏节拍器 | 每分钟 110 次的节拍声加画面闪烁；未培训者只按压、受过培训的按 30:2；人工呼吸倒计时；每 2 分钟提醒换人和使用 AED |
-| 语音问答（声网） | 接入声网对话式 AI 引擎：边施救边用语音提问，AI 说话时可以随时插话；可以拍照让 AI 看着回答；有实时字幕。每次回答都先提醒拨打 120 |
+| 语音问答（声网 / Agora） | 接入声网 / Agora 对话式 AI 引擎：边施救边用语音提问，AI 说话时可以随时插话；可以拍照让 AI 看着回答；有实时字幕。每次回答都先提醒拨打 120 |
 | 语音 | 进入每一步自动朗读；可以说"下一步 / 是 / 否 / 返回 / 重复"来操作 |
 | 急救记录 | 自动记录每一步的时间（北京时间），急救人员到场后可以直接查看 |
 | 离线与电量 | 步骤、节拍器、计时和记录都在本地运行；断网时暂停语音，电量低于 20% 时关闭语音指令 |
@@ -78,7 +78,7 @@
 - Node.js 20 或更高
 - AIX 命令行工具：`npm install -g @yodaos-pkg/aix-cli`
 - 上真机时还需要：Rokid Glasses、装有 Rokid AI App 的安卓手机（用于同步安装包）
-- 语音问答还需要：声网账号（开通对话式 AI 引擎）、MiniMax 或其他大模型的 API Key
+- 语音问答还需要：Agora 国际站或声网中国站账号（开通对话式 AI 引擎）；用中国站时还需要 MiniMax 等模型的 API Key
 
 ## 使用
 ```bash
@@ -88,18 +88,24 @@ npm run preview           # 在浏览器里预览
 npm run install:glasses   # 通过 ADB 安装到眼镜
 ```
 
-## 语音问答（声网对话式 AI 引擎）
-眼镜通过 WHIP/WebRTC 和声网云端直接传音频；本机后端 `server/` 只负责签发临时凭证、启动和停止云端智能体。声网证书和所有模型密钥只放在后端的 `server/.env.shengwang`，不进入眼镜安装包，也不提交到 Git。
+## 语音问答（声网 / Agora 对话式 AI 引擎）
+眼镜通过 WHIP/WebRTC 和云端直接传音频；本机后端 `server/` 只负责签发临时凭证、启动和停止云端智能体。证书和所有模型密钥只放在后端的配置文件里，不进入眼镜安装包，也不提交到 Git。
+
+| | Agora 国际站（`server/.env.agora`） | 声网中国站（`server/.env.shengwang`） |
+|---|---|---|
+| 控制台 | console.agora.io | console.shengwang.cn |
+| 语音识别 | ARES，中文 | 凤鸣，中文 |
+| 大模型 | 默认 Agora 托管（gpt-4.1-mini，不需要密钥）；也可以用任何 OpenAI 兼容接口 | MiniMax，或任何 OpenAI 兼容接口（需要密钥） |
+| 语音合成 | 默认 Agora 托管的 MiniMax（不需要密钥） | MiniMax（需要密钥） |
+| 启动 | `npm run server:global` | `npm run server` |
 
 ```bash
-cp server/.env.example server/.env.shengwang     # 填声网 App ID、证书、模型密钥和口令
-cp agent/configuration.js agent/configuration.local.js   # 填电脑的局域网地址和同一个口令
+cp server/.env.agora.example server/.env.agora          # 国际站：填 App ID、证书和口令
+cp agent/configuration.js agent/configuration.local.js  # 填电脑的局域网地址和同一个口令
 npm install --prefix server
-npm run server            # 启动后端（默认端口 8787，眼镜和电脑连同一个 Wi-Fi）
+npm run server:global     # 启动后端（默认端口 8787，眼镜和电脑连同一个 Wi-Fi）
 npm run pack              # 生成 first-aid.aix，上传到 AIUI Studio 的"真机调试"
 ```
-
-语音识别用声网凤鸣中文；大模型可以用 MiniMax，或任何 OpenAI 兼容接口（`LLM_URL` / `LLM_MODEL` / `LLM_API_KEY`）；语音合成用 MiniMax。
 
 `agent/lib/agora-aiui/`、`agent/pages/call/` 和 `server/` 基于 Rokid 官方的 [agora-aiui-sdk](https://github.com/yodaos-project/agora-aiui-sdk) 及其活动示例改写，原代码采用 MIT 许可（见各目录的 LICENSE）。
 

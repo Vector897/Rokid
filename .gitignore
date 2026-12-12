@@ -2,5 +2,6 @@ node_modules/
 server/.env
 server/.env.*
 !server/.env.example
+!server/.env.agora.example
 agent/configuration.local.js
 *.aix
