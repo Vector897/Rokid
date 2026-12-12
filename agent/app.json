@@ -3,12 +3,15 @@
     "pages/home/index",
     "pages/flow/index",
     "pages/cpr/index",
-    "pages/summary/index"
+    "pages/summary/index",
+    "pages/call/index"
   ],
   "window": {
     "navigationBarTitleText": "急救助手"
   },
   "permissions": [
-    "RECORD_AUDIO"
+    "RECORD_AUDIO",
+    "CAMERA",
+    "INTERNET"
   ]
 }

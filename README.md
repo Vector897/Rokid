@@ -67,6 +67,7 @@
 | 急救 | 有人倒地（分诊）、心肺复苏、AED 使用、气道异物（含 1 岁以下婴儿）、中风识别（中风 120）、大出血止血、烫伤和烧伤、侧卧复原体位 |
 | 速成技能 | 灭火器使用、燃气泄漏、火灾逃生、地震避险、汽车搭电启动、更换备胎 |
 | 心肺复苏节拍器 | 每分钟 110 次的节拍声加画面闪烁；未培训者只按压、受过培训的按 30:2；人工呼吸倒计时；每 2 分钟提醒换人和使用 AED |
+| 语音问答（声网） | 接入声网对话式 AI 引擎：边施救边用语音提问，AI 说话时可以随时插话；可以拍照让 AI 看着回答；有实时字幕。每次回答都先提醒拨打 120 |
 | 语音 | 进入每一步自动朗读；可以说"下一步 / 是 / 否 / 返回 / 重复"来操作 |
 | 急救记录 | 自动记录每一步的时间（北京时间），急救人员到场后可以直接查看 |
 | 离线与电量 | 步骤、节拍器、计时和记录都在本地运行；断网时暂停语音，电量低于 20% 时关闭语音指令 |
@@ -76,7 +77,8 @@
 ## 环境要求
 - Node.js 20 或更高
 - AIX 命令行工具：`npm install -g @yodaos-pkg/aix-cli`
-- 上真机时还需要：ADB、开启了开发者模式的 Rokid Glasses，以及装有 Rokid AI App 的手机
+- 上真机时还需要：Rokid Glasses、装有 Rokid AI App 的安卓手机（用于同步安装包）
+- 语音问答还需要：声网账号（开通对话式 AI 引擎）、MiniMax 或其他大模型的 API Key
 
 ## 使用
 ```bash
@@ -86,14 +88,31 @@ npm run preview           # 在浏览器里预览
 npm run install:glasses   # 通过 ADB 安装到眼镜
 ```
 
+## 语音问答（声网对话式 AI 引擎）
+眼镜通过 WHIP/WebRTC 和声网云端直接传音频；本机后端 `server/` 只负责签发临时凭证、启动和停止云端智能体。声网证书和所有模型密钥只放在后端的 `server/.env.shengwang`，不进入眼镜安装包，也不提交到 Git。
+
+```bash
+cp server/.env.example server/.env.shengwang     # 填声网 App ID、证书、模型密钥和口令
+cp agent/configuration.js agent/configuration.local.js   # 填电脑的局域网地址和同一个口令
+npm install --prefix server
+npm run server            # 启动后端（默认端口 8787，眼镜和电脑连同一个 Wi-Fi）
+npm run pack              # 生成 first-aid.aix，上传到 AIUI Studio 的"真机调试"
+```
+
+语音识别用声网凤鸣中文；大模型可以用 MiniMax，或任何 OpenAI 兼容接口（`LLM_URL` / `LLM_MODEL` / `LLM_API_KEY`）；语音合成用 MiniMax。
+
+`agent/lib/agora-aiui/`、`agent/pages/call/` 和 `server/` 基于 Rokid 官方的 [agora-aiui-sdk](https://github.com/yodaos-project/agora-aiui-sdk) 及其活动示例改写，原代码采用 MIT 许可（见各目录的 LICENSE）。
+
 ## 目录
 ```
 agent/            AIUI 应用本体（只有这个目录会被打包进安装包）
   app.json        页面和权限声明
   flows/          各个流程的步骤数据，每个文件写明出处
   lib/            流程引擎、节拍器、排版、语音、时间线、电量策略等纯逻辑
-  pages/          首页、通用步骤页、心肺复苏页、急救记录页
-  assets/         节拍声音
+  pages/          首页、通用步骤页、心肺复苏页、急救记录页、语音问答页
+  assets/         节拍声音、图标
+server/           语音问答的会话后端（Node.js 22+）
+scripts/pack.js   用本机配置打包眼镜安装包
 test/             单元测试
 ```
 

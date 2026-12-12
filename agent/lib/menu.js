@@ -3,6 +3,7 @@
 // 目录里的顺序就是菜单顺序；group: emergency（急救）/ skill（速成技能）。
 export const CATALOG = [
   { id: 'triage', label: '有人倒地', group: 'emergency' },
+  { id: 'ask-ai', label: '语音问答（随时插话）', group: 'voice' },
   { id: 'cpr', label: '心肺复苏（胸外按压）', group: 'emergency' },
   { id: 'aed', label: 'AED 使用', group: 'emergency' },
   { id: 'choking', label: '气道异物（海姆立克法）', group: 'emergency' },
@@ -19,7 +20,7 @@ export const CATALOG = [
   { id: 'summary', label: '急救记录（时间线）', group: 'tool' },
 ];
 
-export const GROUP_LABELS = { emergency: '急救', skill: '技能', tool: '记录' };
+export const GROUP_LABELS = { emergency: '急救', skill: '技能', tool: '记录', voice: '问AI' };
 
 // 只保留能打开的条目。
 export function availableItems(catalog, routeFor) {

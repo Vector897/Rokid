@@ -1,0 +1,18 @@
+{
+  "name": "rokid-first-aid-voice-server",
+  "private": true,
+  "type": "module",
+  "description": "Session backend for the first-aid voice Q&A (Shengwang/Agora ConvoAI via WHIP). Based on the MIT-licensed agora-aiui-sdk reference server.",
+  "scripts": {
+    "start": "node --env-file=.env.shengwang main.js"
+  },
+  "dependencies": {
+    "agora-agents": "2.12.0",
+    "agora-rtm": "2.3.0",
+    "agora-token": "2.0.7",
+    "puppeteer-core": "25.18.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

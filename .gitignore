@@ -1,0 +1,6 @@
+node_modules/
+server/.env
+server/.env.*
+!server/.env.example
+agent/configuration.local.js
+*.aix
