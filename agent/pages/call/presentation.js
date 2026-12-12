@@ -42,7 +42,7 @@ export function presentCall(state = {}, speaking = false, feedback = {}, provide
     ...copy.phases[phase],
     hint:
       phase === 'failed'
-        ? (copy.errors[state.error?.code] ?? copy.phases.failed.hint)
+        ? `${copy.errors[state.error?.code] ?? copy.phases.failed.hint}${state.error?.code ? ` [${state.error.code}]` : ''}`
         : copy.phases[phase].hint,
     phase,
     active,
