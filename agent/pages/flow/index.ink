@@ -20,14 +20,21 @@ import { t } from '../../lib/strings.zh-CN.js';
 import { createSpeaker, spokenText } from '../../lib/speech.js';
 import { createListener } from '../../lib/voice-commands.js';
 import { describeAction } from '../../lib/timeline.js';
-import { record } from '../../lib/record.js';
+import { record, recordCount, photoCount } from '../../lib/record.js';
 import { watchDeviceStatus } from '../../lib/device-status.js';
 import { powerPolicy } from '../../lib/power.js';
+import { createGestureGate, enableHeadGestures } from '../../lib/head.js';
+import { locateAddress, cachedAddress } from '../../lib/location.js';
+import { createNotifier } from '../../lib/notify.js';
+
+const TOAST_MS = 900;
 
 export default {
   data: {
     title: '',
     progress: '',
+    progressPercent: 0,
+    segments: [],
     text: '',
     lines: [],
     hint: '',
@@ -38,6 +45,15 @@ export default {
     notice: '',
     missing: false,
     statusBanner: '',
+    guideSrc: '',
+    guideCaption: '',
+    lottie: '',
+    showAddress: false,
+    address: '',
+    entering: false,
+    toast: '',
+    popup: null,
+    headReady: false,
   },
 
   onLoad(query) {
@@ -49,6 +65,11 @@ export default {
     }
     this.speaker = createSpeaker();
     this.listener = createListener();
+    this.gestures = createGestureGate();
+    this.notifier = createNotifier((popup) => {
+      if (!this.unloaded) this.setData({ popup });
+    });
+    this.setData({ headReady: enableHeadGestures(this) });
     this.logged = 0;
     const started = startFlow(this.flow);
     this.apply({ ...started, handled: true, effect: null });
@@ -65,8 +86,12 @@ export default {
   },
 
   onUnload() {
+    this.unloaded = true;
     this.stopTimer();
     this.stopStatus();
+    if (this.notifier) this.notifier.stop();
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.enterTimer) clearTimeout(this.enterTimer);
   },
 
   onNetworkStatus(event) {
@@ -89,8 +114,45 @@ export default {
     if (this.listener) this.listener.stop();
   },
 
+  // 点头 / 摇头（AIUI 环境感知）。判断题：点头是、摇头否；其他步骤：点头进入下一步。
+  onHeadGesture(event) {
+    if (this.data.missing || !this.flow) return;
+    const gesture = this.gestures.accept(event);
+    if (!gesture) return;
+    const step = currentStep(this.flow, this.state);
+    if (step.type === 'question') {
+      this.showToast(gesture === 'nod' ? t('nodYes') : t('shakeNo'));
+      this.apply(chooseOption(this.flow, this.state, gesture === 'nod' ? 0 : 1));
+      return;
+    }
+    if (gesture === 'nod' && step.type !== 'timer') {
+      this.showToast(t('nodNext'));
+      this.apply(reduceKey(this.flow, this.state, this.ui, 'Enter'));
+    }
+  },
+
+  showToast(text) {
+    this.setData({ toast: text });
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      if (!this.unloaded) this.setData({ toast: '' });
+    }, TOAST_MS);
+  },
+
   onVoice(cmd) {
     if (this.data.missing) return;
+    if (cmd === 'notify') {
+      this.notifier.sendReport({ records: recordCount(), photos: photoCount(), address: this.data.address || cachedAddress() });
+      return;
+    }
+    if (cmd === 'callFamily') {
+      this.notifier.callFamily();
+      return;
+    }
+    if (cmd === 'ask') {
+      wx.navigateTo({ url: `/pages/call/index?from=${encodeURIComponent(this.flow.title)}` });
+      return;
+    }
     if (cmd === 'repeat') {
       this.speaker.repeat();
       return;
@@ -111,18 +173,43 @@ export default {
 
   render() {
     const v = viewOf(this.flow, this.state, this.ui);
+    const stepKey = `${this.flow.id}:${this.state.current}:${this.state.history.length}`;
+    const changed = stepKey !== this.stepKey;
+    this.stepKey = stepKey;
     this.setData({
       title: v.title,
       progress: v.progress,
+      progressPercent: v.progressPercent,
+      segments: Array.from({ length: 10 }, (_, i) => ({ key: i, on: i < Math.round(v.progressPercent / 10) })),
       text: v.text,
       lines: v.lines.map((line, i) => ({ key: i, line })),
       hint: v.hint,
-      options: v.options,
+      options: v.options.map((o, i) => ({ ...o, gesture: i === 0 ? '点头' : '摇头' })),
       hasOptions: v.options.length > 0,
       isTimer: v.kind === 'timer',
+      guideSrc: v.guide ? v.guide.src : '',
+      guideCaption: v.guide ? v.guide.caption : '',
+      lottie: v.lottie,
+      showAddress: v.showAddress,
+      ...(changed ? { entering: true } : {}),
     });
+    if (changed) {
+      // 新步骤从右侧淡入。
+      if (this.enterTimer) clearTimeout(this.enterTimer);
+      this.enterTimer = setTimeout(() => {
+        if (!this.unloaded) this.setData({ entering: false });
+      }, 30);
+      if (v.showAddress) this.fetchAddress();
+    }
     const step = currentStep(this.flow, this.state);
-    this.speaker.sayOnce(`${this.flow.id}:${this.state.current}:${this.state.history.length}`, spokenText(step));
+    this.speaker.sayOnce(stepKey, spokenText(step));
+  },
+
+  async fetchAddress() {
+    if (this.data.address) return;
+    this.setData({ address: cachedAddress() || t('locating') });
+    const text = await locateAddress();
+    if (!this.unloaded) this.setData({ address: text || t('locationFailed') });
   },
 
   apply(result) {
@@ -203,25 +290,48 @@ export default {
       <text class="title">{{ title }}</text>
       <text class="progress">{{ progress }}</text>
     </view>
-    <view class="step">
-      <text ink:for="{{ lines }}" class="step-line">{{ item.line }}</text>
+    <view class="bar">
+      <view ink:for="{{ segments }}" class="seg {{ item.on ? 'seg-on' : '' }}"></view>
     </view>
-    <text ink:if="{{ isTimer }}" class="timer">{{ remaining }}</text>
+    <view class="step {{ entering ? 'step-enter' : 'step-shown' }}">
+      <view ink:if="{{ guideSrc }}" class="figure">
+        <lottie-view ink:if="{{ lottie }}" class="guide" src="{{ lottie }}" autoplay="true" loop="true" speed="1.0"></lottie-view>
+        <image ink:else class="guide" src="{{ guideSrc }}" mode="aspectFit"></image>
+        <text class="caption">{{ guideCaption }}</text>
+      </view>
+      <view class="words">
+        <text ink:for="{{ lines }}" class="{{ guideSrc ? 'step-line small' : 'step-line' }}">{{ item.line }}</text>
+        <text ink:if="{{ isTimer }}" class="timer">{{ remaining }}</text>
+      </view>
+    </view>
+    <view ink:if="{{ showAddress }}" class="address">
+      <text class="address-label">你的位置</text>
+      <text class="address-text">{{ address }}</text>
+    </view>
     <view ink:if="{{ hasOptions }}" class="options">
       <button
         ink:for="{{ options }}"
         class="option {{ item.focused ? 'focused' : '' }}"
         data-index="{{ index }}"
         catchtap="tapOption"
-      >{{ item.label }}</button>
+      >{{ item.label }} · {{ item.gesture }}</button>
     </view>
     <text ink:if="{{ notice }}" class="notice">{{ notice }}</text>
-    <text class="hint">{{ hint }}</text>
+    <text class="hint">{{ showAddress ? '说"通知家人"：把位置和记录发给家人' : hint }}</text>
+    <view ink:if="{{ toast }}" class="toast"><text class="toast-text">{{ toast }}</text></view>
+    <view ink:if="{{ popup }}" class="popup">
+      <view class="popup-head">
+        <text class="popup-title">{{ popup.title }}</text>
+        <text ink:if="{{ popup.demo }}" class="popup-tag">演示</text>
+      </view>
+      <text ink:for="{{ popup.lines }}" class="popup-line">{{ item }}</text>
+    </view>
   </view>
 </page>
 
 <style>
 .screen {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -234,25 +344,87 @@ export default {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .title {
-  color: rgba(64, 255, 94, 0.48);
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.progress {
+  color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 18px;
 }
 
-.progress {
-  color: rgba(64, 255, 94, 0.72);
-  font-size: 14px;
-  line-height: 18px;
+.bar {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 12px;
+}
+
+.seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  margin-right: 4px;
+  background-color: rgba(64, 255, 94, 0.2);
+  transition: background-color 300ms ease-out;
+}
+
+.seg-on {
+  background-color: #40FF5E;
 }
 
 .step {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 12px;
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}
+
+.step-enter {
+  opacity: 0.2;
+  transform: translateX(14px);
+}
+
+.step-shown {
+  opacity: 1;
+  transform: translateX(0px);
+}
+
+.figure {
+  display: flex;
   flex-direction: column;
-  margin-bottom: 14px;
+  align-items: center;
+  width: 136px;
+  margin-right: 14px;
+  flex-shrink: 0;
+}
+
+.guide {
+  width: 120px;
+  height: 120px;
+  border: 1px solid rgba(64, 255, 94, 0.4);
+  border-radius: 12px;
+}
+
+.caption {
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 18px;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .step-line {
@@ -261,26 +433,52 @@ export default {
   line-height: 30px;
 }
 
+.step-line.small {
+  font-size: 20px;
+  line-height: 27px;
+}
+
 .timer {
   color: #40FF5E;
   font-size: 40px;
-  line-height: 44px;
-  margin-bottom: 12px;
+  line-height: 46px;
+  font-weight: 700;
+}
+
+.address {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(64, 255, 94, 0.6);
+  border-radius: 10px;
+  padding: 4px 10px;
+  margin-bottom: 10px;
+}
+
+.address-label {
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.address-text {
+  color: #40FF5E;
+  font-size: 16px;
+  line-height: 22px;
 }
 
 .options {
   display: flex;
   flex-direction: row;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .option {
-  color: rgba(64, 255, 94, 0.72);
-  border: 1px solid rgba(64, 255, 94, 0.48);
-  border-radius: 10px;
-  width: 96px;
+  color: rgba(64, 255, 94, 0.6);
+  border: 1px solid rgba(64, 255, 94, 0.4);
+  border-radius: 12px;
+  width: 132px;
   line-height: 36px;
-  font-size: 20px;
+  font-size: 18px;
   text-align: center;
   margin-right: 16px;
 }
@@ -288,7 +486,7 @@ export default {
 .option.focused {
   color: #40FF5E;
   border: 2px solid #40FF5E;
-  background-color: rgba(64, 255, 94, 0.12);
+  background-color: rgba(64, 255, 94, 0.08);
 }
 
 .notice {
@@ -299,7 +497,7 @@ export default {
 }
 
 .hint {
-  color: rgba(64, 255, 94, 0.48);
+  color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 20px;
 }
@@ -308,9 +506,66 @@ export default {
   color: #40FF5E;
   font-size: 14px;
   line-height: 20px;
-  border: 1px solid rgba(64, 255, 94, 0.48);
+  border: 1px solid rgba(64, 255, 94, 0.4);
   border-radius: 6px;
   padding: 2px 6px;
   margin-bottom: 6px;
+}
+
+.toast {
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  border: 2px solid #40FF5E;
+  border-radius: 14px;
+  padding: 2px 12px;
+  background-color: #000000;
+}
+
+.toast-text {
+  color: #40FF5E;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.popup {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 14px;
+  border: 2px solid #40FF5E;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background-color: #000000;
+}
+
+.popup-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.popup-title {
+  color: #40FF5E;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.popup-tag {
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 18px;
+  border: 1px solid rgba(64, 255, 94, 0.4);
+  border-radius: 6px;
+  padding: 0 6px;
+}
+
+.popup-line {
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 20px;
 }
 </style>

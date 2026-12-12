@@ -20,6 +20,19 @@ export const CATALOG = [
   { id: 'summary', label: '急救记录（时间线）', group: 'tool' },
 ];
 
+// 首页：三个主打场景 + 问 AI + 更多场景 + 急救记录。
+export const HOME_ITEMS = [
+  { id: 'triage', label: '有人倒地', sub: '判断 · 按压 · AED', icon: 'cpr-hands', hero: true },
+  { id: 'choking', label: '有人噎住', sub: '海姆立克', icon: 'heimlich-fist', hero: true },
+  { id: 'injury', label: '出血 / 烫伤', sub: '止血 · 冲水计时', icon: 'press-wound', hero: true },
+  { id: 'ask-ai', label: '问 AI', hero: false },
+  { id: 'more', label: '更多场景', hero: false },
+  { id: 'summary', label: '急救记录', hero: false },
+];
+
+// "更多场景"页：首页没有直接放出来的流程。
+export const MORE_ITEMS = CATALOG.filter((item) => !['triage', 'ask-ai', 'summary'].includes(item.id));
+
 export const GROUP_LABELS = { emergency: '急救', skill: '技能', tool: '记录', voice: '问AI' };
 
 // 只保留能打开的条目。

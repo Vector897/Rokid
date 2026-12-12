@@ -77,3 +77,9 @@ test('no recogniser in Node means unavailable', () => {
   assert.equal(defaultRecognizerFactory(), null);
   assert.equal(createListener(null).available, false);
 });
+
+test('contact and ask commands are recognised', () => {
+  assert.equal(parseCommand('通知家人'), 'notify');
+  assert.equal(parseCommand('打给家人'), 'callFamily');
+  assert.equal(parseCommand('提问'), 'ask');
+});

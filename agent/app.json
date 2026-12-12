@@ -4,7 +4,8 @@
     "pages/flow/index",
     "pages/cpr/index",
     "pages/summary/index",
-    "pages/call/index"
+    "pages/call/index",
+    "pages/more/index"
   ],
   "window": {
     "navigationBarTitleText": "急救助手"
@@ -12,6 +13,7 @@
   "permissions": [
     "RECORD_AUDIO",
     "CAMERA",
-    "INTERNET"
+    "INTERNET",
+    "GEOLOCATION"
   ]
 }

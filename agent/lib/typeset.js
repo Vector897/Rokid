@@ -69,3 +69,6 @@ export function wrapLines(text, { fontPx, widthPx } = STEP_TEXT) {
 
 // CPR 页说明文字：字号 16px，内容宽 424px。
 export const CPR_TEXT = { fontPx: 16, widthPx: 424 };
+
+// 带示意图的步骤页：左边图 136px，右边正文字号 20px，宽约 270px。
+export const STEP_TEXT_WITH_IMAGE = { fontPx: 20, widthPx: 270 };

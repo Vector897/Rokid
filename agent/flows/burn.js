@@ -7,7 +7,7 @@ export default {
   start: 'away',
   steps: {
     away: { type: 'info', text: '先让伤者离开热源，确认你自己是安全的', next: 'cool' },
-    cool: { type: 'timer', text: '冲：用流动的凉水冲伤处，不要用冰', seconds: 1200, next: 'remove' },
+    cool: { image: 'cool-water', type: 'timer', text: '冲：用流动的凉水冲伤处，不要用冰', seconds: 1200, next: 'remove' },
     remove: {
       type: 'info',
       text: '脱：在水里小心脱掉衣物，粘住的不要硬扯，可以剪开；摘掉戒指、手表',

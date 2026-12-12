@@ -12,10 +12,11 @@ import fireEscape from './fire-escape.js';
 import earthquake from './earthquake.js';
 import jumpStart from './jump-start.js';
 import spareTire from './spare-tire.js';
+import injury from './injury.js';
 
 const ALL = [
   triage, aed, choking, stroke, bleeding, burn, recovery,
-  extinguisher, gasLeak, fireEscape, earthquake, jumpStart, spareTire,
+  extinguisher, gasLeak, fireEscape, earthquake, jumpStart, spareTire, injury,
 ];
 
 export const FLOWS = Object.fromEntries(ALL.map((flow) => [flow.id, flow]));
@@ -25,6 +26,7 @@ export const DEDICATED_PAGES = {
   cpr: '/pages/cpr/index',
   'ask-ai': '/pages/call/index',
   summary: '/pages/summary/index',
+  more: '/pages/more/index',
 };
 
 export function getFlow(id) {

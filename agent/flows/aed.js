@@ -13,7 +13,7 @@ export default {
     },
     expose: { type: 'info', text: '解开衣服露出胸部；胸口湿就先擦干', next: 'pads' },
     pads: {
-      type: 'info',
+      image: 'aed-pads', type: 'info',
       text: '按电极片上的图贴：一片贴右锁骨下方，一片贴左乳头外侧腋下（儿童有儿童电极片优先用）',
       next: 'plug',
     },

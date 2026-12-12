@@ -25,3 +25,27 @@ export function clearTimeline() {
     /* ignore */
   }
 }
+
+export function recordCount() {
+  const timeline = readTimeline();
+  return timeline && Array.isArray(timeline.entries) ? timeline.entries.length : 0;
+}
+
+// 语音问答里拍过的现场照片数量（本次打开应用期间）。
+export function notePhoto() {
+  try {
+    const app = typeof getApp === 'function' ? getApp() : null;
+    if (app && app.globalData) app.globalData.photos = (app.globalData.photos || 0) + 1;
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+export function photoCount() {
+  try {
+    const app = typeof getApp === 'function' ? getApp() : null;
+    return (app && app.globalData && app.globalData.photos) || 0;
+  } catch (e) {
+    return 0;
+  }
+}

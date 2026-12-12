@@ -8,6 +8,8 @@ export default {
   // 电脑在局域网里的地址，眼镜和电脑要连同一个 Wi-Fi。
   backendURL: 'http://YOUR_LAN_SERVER_IP:8787',
   localTools: false,
+  // 定位失败时显示的地址（演示用，留空则显示"定位失败"）。
+  demoAddress: '',
   photoFirstTrial: false,
   cameraCapture: 'ink-camera',
   // 眼镜回声消除不好时改成 'half-duplex'。

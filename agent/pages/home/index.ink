@@ -8,11 +8,10 @@
 import wx from 'wx';
 import { t } from '../../lib/strings.zh-CN.js';
 import { routeFor } from '../../flows/index.js';
-import { CATALOG, GROUP_LABELS, availableItems, moveFocus, visibleWindow } from '../../lib/menu.js';
+import { HOME_ITEMS, availableItems, moveFocus } from '../../lib/menu.js';
+import { guideOf } from '../../lib/guides.js';
 import { watchDeviceStatus } from '../../lib/device-status.js';
 import { powerPolicy } from '../../lib/power.js';
-
-const PAGE_SIZE = 4;
 
 export default {
   data: {
@@ -21,14 +20,13 @@ export default {
     disclaimer: t('disclaimer'),
     goodSamaritan: t('goodSamaritan'),
     unreviewed: t('unreviewed'),
-    menuHint: t('menuHint'),
-    rows: [],
-    pageInfo: '',
+    heroes: [],
+    pills: [],
     statusBanner: '',
   },
 
   onLoad() {
-    this.items = availableItems(CATALOG, routeFor);
+    this.items = availableItems(HOME_ITEMS, routeFor);
     this.focus = 0;
     this.render();
   },
@@ -54,12 +52,15 @@ export default {
   },
 
   render() {
-    const { rows } = visibleWindow(this.items, this.focus, PAGE_SIZE);
-    const pages = Math.ceil(this.items.length / PAGE_SIZE);
-    this.setData({
-      rows: rows.map((r) => ({ index: r.index, label: r.label, tag: GROUP_LABELS[r.group], focused: r.focused })),
-      pageInfo: pages > 1 ? `${Math.floor(this.focus / PAGE_SIZE) + 1}/${pages}` : '',
-    });
+    const rows = this.items.map((item, index) => ({
+      index,
+      label: item.label,
+      sub: item.sub || '',
+      icon: item.icon ? guideOf(item.icon).src : '',
+      focused: index === this.focus,
+      hero: item.hero,
+    }));
+    this.setData({ heroes: rows.filter((r) => r.hero), pills: rows.filter((r) => !r.hero) });
   },
 
   open(index) {
@@ -92,20 +93,27 @@ export default {
       <text class="title">{{ title }}</text>
       <text class="alert">{{ callFirst }}</text>
     </view>
-    <view class="menu">
+    <view class="heroes">
       <view
-        ink:for="{{ rows }}"
-        class="row {{ item.focused ? 'focused' : '' }}"
+        ink:for="{{ heroes }}"
+        class="hero {{ item.focused ? 'focused' : '' }}"
         data-index="{{ item.index }}"
         bindtap="tapRow"
       >
-        <text class="tag">{{ item.tag }}</text>
-        <text class="label">{{ item.label }}</text>
+        <image class="hero-icon" src="{{ item.icon }}" mode="aspectFit"></image>
+        <text class="hero-label">{{ item.label }}</text>
+        <text class="hero-sub">{{ item.sub }}</text>
       </view>
     </view>
-    <view class="footer">
-      <text class="hint">{{ menuHint }}</text>
-      <text class="hint">{{ pageInfo }}</text>
+    <view class="pills">
+      <view
+        ink:for="{{ pills }}"
+        class="pill {{ item.focused ? 'focused' : '' }}"
+        data-index="{{ item.index }}"
+        bindtap="tapRow"
+      >
+        <text class="pill-label">{{ item.label }}</text>
+      </view>
     </view>
     <text class="note">{{ disclaimer }}，{{ unreviewed }}</text>
     <text class="note">{{ goodSamaritan }}</text>
@@ -118,7 +126,7 @@ export default {
   flex-direction: column;
   justify-content: center;
   height: 100vh;
-  padding: 0 28px;
+  padding: 0 20px;
   box-sizing: border-box;
 }
 
@@ -131,74 +139,100 @@ export default {
 
 .title {
   color: #40FF5E;
-  font-size: 22px;
-  line-height: 26px;
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
   margin-right: 12px;
 }
 
 .alert {
-  color: rgba(64, 255, 94, 0.72);
+  color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 18px;
 }
 
-.menu {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 8px;
-}
-
-.row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  border: 1px solid rgba(64, 255, 94, 0.24);
-  border-radius: 8px;
-  padding: 6px 10px;
-  margin-bottom: 6px;
-}
-
-.row.focused {
-  border: 2px solid #40FF5E;
-  background-color: rgba(64, 255, 94, 0.12);
-}
-
-.tag {
-  color: rgba(64, 255, 94, 0.48);
-  font-size: 14px;
-  line-height: 20px;
-  margin-right: 10px;
-}
-
-.label {
-  color: #40FF5E;
-  font-size: 18px;
-  line-height: 24px;
-}
-
-.footer {
+.heroes {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 136px;
+  padding: 8px 0 6px 0;
+  border: 1px solid rgba(64, 255, 94, 0.4);
+  border-radius: 12px;
+  transition: transform 160ms ease-out;
+}
+
+.hero.focused {
+  border: 2px solid #40FF5E;
+  background-color: rgba(64, 255, 94, 0.08);
+  transform: scale(1.04);
+}
+
+.hero-icon {
+  width: 64px;
+  height: 64px;
   margin-bottom: 4px;
 }
 
-.hint {
-  color: rgba(64, 255, 94, 0.48);
+.hero-label {
+  color: #40FF5E;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.hero-sub {
+  color: rgba(64, 255, 94, 0.6);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.pills {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pill {
+  width: 136px;
+  border: 1px solid rgba(64, 255, 94, 0.4);
+  border-radius: 16px;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.pill.focused {
+  border: 2px solid #40FF5E;
+  background-color: rgba(64, 255, 94, 0.08);
+}
+
+.pill-label {
+  color: #40FF5E;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.note {
+  color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 20px;
 }
 
-.note {
-  color: rgba(64, 255, 94, 0.48);
-  font-size: 14px;
-  line-height: 20px;
-}
 .status {
   color: #40FF5E;
   font-size: 14px;
   line-height: 20px;
-  border: 1px solid rgba(64, 255, 94, 0.48);
+  border: 1px solid rgba(64, 255, 94, 0.4);
   border-radius: 6px;
   padding: 2px 6px;
   margin-bottom: 6px;

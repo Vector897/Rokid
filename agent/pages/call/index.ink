@@ -7,6 +7,25 @@
   import { captureInkPhoto, capturePhoto } from './photo.js';
   import configuration from '../../configuration.js';
   import { changedFields, createCaptionReader, presentCall } from './presentation.js';
+  import { guideOf, matchGuide, matchIntent } from '../../lib/guides.js';
+  import { createNotifier } from '../../lib/notify.js';
+  import { recordCount, photoCount, notePhoto } from '../../lib/record.js';
+  import { cachedAddress } from '../../lib/location.js';
+  import { BEAT_MS } from '../../lib/metronome.js';
+
+  const GUIDE_PANEL_PX = 112;
+
+  // 从其他页面进入时带来的现场状态，交给 AI 作为背景。
+  function describeContext(query = {}) {
+    const from = query.from ? decodeURIComponent(query.from) : '';
+    if (query.cpr === '1') {
+      const seconds = Number(query.elapsed) || 0;
+      const count = Number(query.count) || 0;
+      const mode = query.mode === '30:2' ? '30:2 按压加人工呼吸' : '只按压不吹气';
+      return `用户正在给病人做心肺复苏（${mode}），已进行 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒，已按压约 ${count} 次，眼镜仍在打节拍，用户双手在按压。`;
+    }
+    return from ? `用户刚才在看“${from}”的急救步骤。` : '';
+  }
 
   const copy = getCallCopy(configuration.provider, configuration.name);
 
@@ -69,9 +88,19 @@
       photoReady: false,
       photoBusy: false,
       photoStatus: '',
+      guideSrc: '',
+      guideCaption: '',
+      popup: null,
+      cprBeat: false,
+      beatOn: false,
     },
-    onLoad() {
+    onLoad(query) {
       this.unloaded = false;
+      this.context = describeContext(query || {});
+      this.notifier = createNotifier((popup) => {
+        if (!this.unloaded) this.setData({ popup });
+      });
+      if (query && query.cpr === '1') this.startBeat();
       this.readWindowInfo();
       this.nextStartAt = 0;
       this.nextControlAt = 0;
@@ -250,6 +279,9 @@
       void this.releaseForExit();
     },
     releaseForExit() {
+      if (this.beatTimer != null) clearInterval(this.beatTimer);
+      this.beatTimer = null;
+      if (this.notifier) this.notifier.stop();
       if (this.readerClock != null) clearInterval(this.readerClock);
       this.readerClock = null;
       this.reader = null;
@@ -358,7 +390,10 @@
           sessionId, image, signal,
           ...(useInk ? { capturePhase: 'ink-camera' } : this.data.photoFirstTrial ? { capturePhase: beforeCall ? 'before-call' : 'during-call' } : {}),
         });
-        if (!signal.aborted) this.photoNotice(copy.photoReceived);
+        if (!signal.aborted) {
+          notePhoto();
+          this.photoNotice(copy.photoReceived);
+        }
       } catch (error) {
         if (signal.aborted) return;
         let message = sending ? copy.photoSendFailed : copy.photoCaptureFailed;
@@ -386,12 +421,50 @@
     showCaptions(messages, source) {
       if (!this.reader || !messages.length) return;
       this.reader.ingest(messages, source);
+      this.reactToCaptions(messages);
       if (this.data.captionStatus !== source && (source === 'live' || !this.relayLive))
         this.setData({ captionStatus: source });
       if (!this.pageHidden && !this.data.cameraOpen) this.renderCaptions(Date.now());
     },
+    // 声网实时字幕驱动的界面：AI 讲到某个动作就弹出示意图；用户说"通知家人""打给家人"时弹出联络界面。
+    reactToCaptions(messages) {
+      let assistant = null;
+      let user = null;
+      for (const message of messages) {
+        if (message && message.role === 'assistant' && message.text) assistant = message;
+        if (message && message.role === 'user' && message.text) user = message;
+      }
+      if (assistant) {
+        const guide = guideOf(matchGuide(assistant.text));
+        if (guide && guide.src !== this.data.guideSrc) {
+          this.captionWidth = 0;
+          this.setData({ guideSrc: guide.src, guideCaption: guide.caption });
+        }
+      }
+      if (user && user.text !== this.lastIntentText) {
+        const intent = matchIntent(user.text);
+        if (intent) {
+          this.lastIntentText = user.text;
+          if (intent === 'send-report')
+            this.notifier.sendReport({ records: recordCount(), photos: photoCount(), address: cachedAddress() });
+          else this.notifier.callFamily();
+        }
+      }
+    },
+    // 从心肺复苏页进入时继续打节拍（只闪动，不出声，避免干扰语音识别）。
+    startBeat() {
+      this.setData({ cprBeat: true });
+      this.beatTimer = setInterval(() => {
+        if (this.unloaded) return;
+        this.setData({ beatOn: true });
+        setTimeout(() => {
+          if (!this.unloaded) this.setData({ beatOn: false });
+        }, 140);
+      }, BEAT_MS);
+    },
     renderCaptions(now) {
-      const width = typeof window !== 'undefined' && window.innerWidth || this.windowInfo?.windowWidth || 448;
+      const fullWidth = typeof window !== 'undefined' && window.innerWidth || this.windowInfo?.windowWidth || 448;
+      const width = this.data.guideSrc ? fullWidth - GUIDE_PANEL_PX : fullWidth;
       const height = typeof window !== 'undefined' && window.innerHeight || this.windowInfo?.windowHeight || 170;
       if (this.captionWidth !== width || this.captionHeight !== height) {
         this.captionWidth = width;
@@ -495,7 +568,7 @@
         backend: {
           ...backend,
           async createSession(options) {
-            const reservation = await backend.createSession({ ...options, captionMode: 'relay' });
+            const reservation = await backend.createSession({ ...options, captionMode: 'relay', context: this.context });
             if (reservation.captionMode === 'relay') captionSessionId = reservation.id;
             return reservation;
           },
@@ -620,15 +693,23 @@
       <text ink:else class="speaker">{{!cameraOpen && captionPage && (canControl || reviewAfterCall) ? (captionSpeaker === 'user' ? copy.user : copy.name) : copy.name}}</text>
       <text ink:if="{{!cameraOpen && !readingCaptions && !photoStatus && ((canControl && photoReady) || reviewAfterCall)}}" class="hint">{{copy.swipeSelect}}</text>
       <view class="agent-state">
-        <image class="status-tower" src="/assets/first-aid.svg" mode="aspectFit" />
+        <view ink:if="{{cprBeat}}" class="beat-dot {{beatOn ? 'beat-on' : ''}}"></view>
+        <text ink:if="{{cprBeat}}" class="state">按压中 ·</text>
+        <image ink:else class="status-tower" src="/assets/first-aid.svg" mode="aspectFit" />
         <text class="state">{{title}}</text>
       </view>
     </view>
 
     <view class="body {{(!cameraOpen && captionPage && (canControl || reviewAfterCall)) ? 'caption-body' : ''}}">
       <camera ink:if="{{cameraOpen}}" class="camera-preview"></camera>
-      <view ink:elif="{{(canControl || reviewAfterCall) && captionPage}}" class="reader">
-        <text ink:for="{{captionLines}}" class="caption-line">{{item}}</text>
+      <view ink:elif="{{(canControl || reviewAfterCall) && captionPage}}" class="reader-row">
+        <view class="reader">
+          <text ink:for="{{captionLines}}" class="caption-line">{{item}}</text>
+        </view>
+        <view ink:if="{{guideSrc}}" class="guide-box">
+          <image class="guide-image" src="{{guideSrc}}" mode="aspectFit" />
+          <text class="guide-caption">{{guideCaption}}</text>
+        </view>
       </view>
       <text ink:elif="{{readingCaptions}}" class="prompt">{{copy.captionsWaiting}}</text>
       <text ink:elif="{{!active && photoStatus}}" class="prompt">{{photoStatus}}</text>
@@ -694,6 +775,13 @@
       </view>
       <text class="hint">{{copy.exitHint}}</text>
     </view>
+    <view ink:if="{{popup}}" class="popup">
+      <view class="popup-head">
+        <text class="popup-title">{{popup.title}}</text>
+        <text ink:if="{{popup.demo}}" class="popup-tag">演示</text>
+      </view>
+      <text ink:for="{{popup.lines}}" class="popup-line">{{item}}</text>
+    </view>
   </view>
 </page>
 <style>
@@ -730,7 +818,19 @@
   .agent-state { gap: 5px; }
   .body { width: 100%; flex: 1; min-height: 0; justify-content: center; }
   .caption-body { justify-content: flex-start; }
-  .reader { width: 100%; }
+  .reader { flex: 1; min-width: 0; }
+  .reader-row { width: 100%; flex-direction: row; align-items: flex-start; }
+  .guide-box { width: 104px; margin-left: 8px; flex-direction: column; align-items: center; flex-shrink: 0; }
+  .guide-image { width: 96px; height: 96px; border-width: 1px; border-style: solid; border-color: rgba(64, 255, 94, 0.4); border-radius: 10px; }
+  .guide-caption { font-size: 14px; line-height: 18px; color: var(--color-text-secondary); text-align: center; }
+  .beat-dot { width: 10px; height: 10px; border-radius: 5px; border-width: 2px; border-style: solid; border-color: rgba(64, 255, 94, 0.4); }
+  .beat-on { background-color: #40FF5E; border-color: #40FF5E; }
+  .screen { position: relative; }
+  .popup { position: absolute; left: 16px; right: 16px; bottom: 34px; border-width: 2px; border-style: solid; border-color: #40FF5E; border-radius: 12px; padding: 6px 12px; background-color: #000000; flex-direction: column; }
+  .popup-head { flex-direction: row; justify-content: space-between; align-items: center; }
+  .popup-title { color: #40FF5E; font-size: 18px; line-height: 24px; font-weight: 700; }
+  .popup-tag { color: rgba(64, 255, 94, 0.6); font-size: 14px; line-height: 18px; border-width: 1px; border-style: solid; border-color: rgba(64, 255, 94, 0.4); border-radius: 6px; padding: 0 6px; }
+  .popup-line { color: rgba(64, 255, 94, 0.6); font-size: 14px; line-height: 20px; }
   .caption-line { width: 100%; font-size: 19px; line-height: 25px; }
   .prompt { width: 100%; font-size: 17px; line-height: 22px; }
   .camera-preview { width: 100%; height: 100%; }
