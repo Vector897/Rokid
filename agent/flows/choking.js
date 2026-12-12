@@ -18,7 +18,7 @@ export default {
       text: '一手握拳，拳眼放在肚脐上方两横指处，另一手包住拳头（孕妇或很胖的人改放胸骨下半段）',
       next: 'thrust',
     },
-    thrust: { image: 'heimlich-fist', lottie: '/assets/lottie/thrust.json', type: 'info', text: '快速向内、向上冲击，连续做，直到异物出来', next: 'result' },
+    thrust: { image: 'heimlich-fist', type: 'info', text: '快速向内、向上冲击，连续做，直到异物出来', next: 'result' },
     result: { type: 'question', text: '异物出来了吗？', yes: 'done', no: 'collapsed' },
     collapsed: { type: 'question', text: '他失去意识倒下了吗？', yes: 'cpr', no: 'thrust' },
     cpr: { image: 'cpr-hands', type: 'link', text: '让他平躺，确认已拨打 120，立即开始胸外按压', flow: 'cpr', next: 'mouth' },

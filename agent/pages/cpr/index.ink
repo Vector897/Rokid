@@ -332,7 +332,7 @@ export default {
     <view ink:if="{{ isSetup }}" class="pane">
       <text class="title">心肺复苏</text>
       <view class="setup">
-        <image class="guide" src="/assets/guides/cpr-hands.svg" mode="aspectFit"></image>
+        <lottie-view class="guide" src="/assets/lottie/cpr-hands.json" autoplay="true" loop="true"></lottie-view>
         <view class="setup-words">
           <text ink:for="{{ questionLines }}" class="question">{{ item.line }}</text>
         </view>
@@ -364,7 +364,8 @@ export default {
       </view>
       <view class="full">
         <view class="figure">
-          <image class="guide" src="{{ breathing ? '/assets/guides/check-breathing.svg' : '/assets/guides/cpr-push.svg' }}" mode="aspectFit"></image>
+          <lottie-view ink:if="{{ breathing }}" class="guide" src="/assets/lottie/check-breathing.json" autoplay="true" loop="true"></lottie-view>
+          <image ink:else class="guide" src="/assets/guides/cpr-push.svg" mode="aspectFit"></image>
         </view>
         <view class="side">
           <view class="counter">
@@ -379,9 +380,10 @@ export default {
       <text ink:if="{{ notice }}" class="notice">{{ notice }}</text>
       <text class="hint">{{ hint }}</text>
     </view>
-    <view ink:if="{{ toast }}" class="toast"><text class="toast-text">{{ toast }}</text></view>
+    <view ink:if="{{ toast }}" class="toast"><lottie-view class="toast-icon" src="/assets/lottie/check.json" autoplay="true" loop="false"></lottie-view><text class="toast-text">{{ toast }}</text></view>
     <view ink:if="{{ popup }}" class="popup">
       <view class="popup-head">
+        <lottie-view ink:if="{{ popup.icon }}" class="popup-icon" src="{{ popup.icon }}" autoplay="true" loop="{{ popup.state === 'sending' || popup.state === 'ringing' }}"></lottie-view>
         <text class="popup-title">{{ popup.title }}</text>
         <text ink:if="{{ popup.demo }}" class="popup-tag">演示</text>
       </view>
@@ -611,6 +613,9 @@ export default {
 }
 
 .toast {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   position: absolute;
   top: 12px;
   right: 20px;
@@ -641,11 +646,11 @@ export default {
 .popup-head {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
   align-items: center;
 }
 
 .popup-title {
+  flex: 1;
   color: #40FF5E;
   font-size: 18px;
   line-height: 24px;
@@ -665,5 +670,17 @@ export default {
   color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 20px;
+}
+
+.popup-icon {
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+}
+
+.toast-icon {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
 }
 </style>

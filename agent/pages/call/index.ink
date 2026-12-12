@@ -90,6 +90,7 @@
       photoStatus: '',
       guideSrc: '',
       guideCaption: '',
+      guideLottie: '',
       popup: null,
       cprBeat: false,
       beatOn: false,
@@ -438,7 +439,7 @@
         const guide = guideOf(matchGuide(assistant.text));
         if (guide && guide.src !== this.data.guideSrc) {
           this.captionWidth = 0;
-          this.setData({ guideSrc: guide.src, guideCaption: guide.caption });
+          this.setData({ guideSrc: guide.src, guideCaption: guide.caption, guideLottie: guide.lottie });
         }
       }
       if (user && user.text !== this.lastIntentText) {
@@ -707,7 +708,8 @@
           <text ink:for="{{captionLines}}" class="caption-line">{{item}}</text>
         </view>
         <view ink:if="{{guideSrc}}" class="guide-box">
-          <image class="guide-image" src="{{guideSrc}}" mode="aspectFit" />
+          <lottie-view ink:if="{{guideLottie}}" class="guide-image" src="{{guideLottie}}" autoplay="true" loop="true"></lottie-view>
+          <image ink:else class="guide-image" src="{{guideSrc}}" mode="aspectFit" />
           <text class="guide-caption">{{guideCaption}}</text>
         </view>
       </view>
@@ -777,6 +779,7 @@
     </view>
     <view ink:if="{{popup}}" class="popup">
       <view class="popup-head">
+        <lottie-view ink:if="{{popup.icon}}" class="popup-icon" src="{{popup.icon}}" autoplay="true" loop="{{popup.state === 'sending' || popup.state === 'ringing'}}"></lottie-view>
         <text class="popup-title">{{popup.title}}</text>
         <text ink:if="{{popup.demo}}" class="popup-tag">演示</text>
       </view>
@@ -827,8 +830,9 @@
   .beat-on { background-color: #40FF5E; border-color: #40FF5E; }
   .screen { position: relative; }
   .popup { position: absolute; left: 16px; right: 16px; bottom: 34px; border-width: 2px; border-style: solid; border-color: #40FF5E; border-radius: 12px; padding: 6px 12px; background-color: #000000; flex-direction: column; }
-  .popup-head { flex-direction: row; justify-content: space-between; align-items: center; }
-  .popup-title { color: #40FF5E; font-size: 18px; line-height: 24px; font-weight: 700; }
+  .popup-head { flex-direction: row; align-items: center; }
+  .popup-icon { width: 28px; height: 28px; margin-right: 8px; }
+  .popup-title { flex: 1; color: #40FF5E; font-size: 18px; line-height: 24px; font-weight: 700; }
   .popup-tag { color: rgba(64, 255, 94, 0.6); font-size: 14px; line-height: 18px; border-width: 1px; border-style: solid; border-color: rgba(64, 255, 94, 0.4); border-radius: 6px; padding: 0 6px; }
   .popup-line { color: rgba(64, 255, 94, 0.6); font-size: 14px; line-height: 20px; }
   .caption-line { width: 100%; font-size: 19px; line-height: 25px; }

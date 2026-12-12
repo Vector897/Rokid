@@ -31,7 +31,7 @@ export function viewOf(flow, state, ui) {
     text: step.text,
     lines: guide ? wrapLines(step.text, STEP_TEXT_WITH_IMAGE) : wrapLines(step.text),
     guide,
-    lottie: step.lottie || '',
+    lottie: step.lottie || (guide ? guide.lottie : ''),
     showAddress: step.showAddress === true,
     progress: progressText(stepNumber, remaining),
     progressPercent: Math.round((stepNumber / (stepNumber + remaining)) * 100),

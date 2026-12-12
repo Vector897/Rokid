@@ -15,10 +15,30 @@ export const GUIDES = {
   'cool-water': { caption: '流动凉水冲 20 分钟' },
 };
 
+// 有 Lottie 动画版本的示意图（由 scripts/build-lottie.py 从同名 SVG 生成）。
+// 按压姿势图不做动画：它出现在节拍器页面，动画节奏会和节拍声对不上。
+export const ANIMATED = new Set([
+  'tap-shoulders', 'check-breathing', 'call-120', 'cpr-hands', 'aed-pads', 'recovery',
+  'heimlich-fist', 'infant-back', 'press-wound', 'cool-water',
+]);
+
 export function guideOf(id) {
   if (!id || !Object.prototype.hasOwnProperty.call(GUIDES, id)) return null;
-  return { id, src: `/assets/guides/${id}.svg`, caption: GUIDES[id].caption };
+  return {
+    id,
+    src: `/assets/guides/${id}.svg`,
+    lottie: ANIMATED.has(id) ? `/assets/lottie/${id}.json` : '',
+    caption: GUIDES[id].caption,
+  };
 }
+
+// 弹窗状态对应的小动画。
+export const POPUP_ICONS = {
+  sending: '/assets/lottie/sending.json',
+  ringing: '/assets/lottie/call-120.json',
+  done: '/assets/lottie/check.json',
+  connected: '/assets/lottie/check.json',
+};
 
 // AI 说话内容里的关键词 → 示意图。先匹配的优先，越具体的越靠前。
 const GUIDE_RULES = [

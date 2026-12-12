@@ -32,3 +32,9 @@ test('user captions map to contact intents', () => {
   assert.equal(matchIntent('打给家人。'), 'call-family');
   assert.equal(matchIntent('继续按压吗'), null);
 });
+
+test('animated guides and popup icons have Lottie files', async () => {
+  const { ANIMATED, POPUP_ICONS } = await import('../agent/lib/guides.js');
+  for (const id of ANIMATED) assert.ok(existsSync(asset(guideOf(id).lottie)), id);
+  for (const src of Object.values(POPUP_ICONS)) assert.ok(existsSync(asset(src)), src);
+});

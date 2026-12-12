@@ -125,6 +125,7 @@ export default {
     <text class="hint">{{ hint }}</text>
     <view ink:if="{{ popup }}" class="popup">
       <view class="popup-head">
+        <lottie-view ink:if="{{ popup.icon }}" class="popup-icon" src="{{ popup.icon }}" autoplay="true" loop="{{ popup.state === 'sending' || popup.state === 'ringing' }}"></lottie-view>
         <text class="popup-title">{{ popup.title }}</text>
         <text ink:if="{{ popup.demo }}" class="popup-tag">演示</text>
       </view>
@@ -223,11 +224,11 @@ export default {
 .popup-head {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
   align-items: center;
 }
 
 .popup-title {
+  flex: 1;
   color: #40FF5E;
   font-size: 18px;
   line-height: 24px;
@@ -247,5 +248,17 @@ export default {
   color: rgba(64, 255, 94, 0.6);
   font-size: 14px;
   line-height: 20px;
+}
+
+.popup-icon {
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+}
+
+.toast-icon {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
 }
 </style>

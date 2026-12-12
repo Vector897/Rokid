@@ -57,6 +57,7 @@ export default {
       label: item.label,
       sub: item.sub || '',
       icon: item.icon ? guideOf(item.icon).src : '',
+      lottie: item.icon ? guideOf(item.icon).lottie : '',
       focused: index === this.focus,
       hero: item.hero,
     }));
@@ -100,7 +101,8 @@ export default {
         data-index="{{ item.index }}"
         bindtap="tapRow"
       >
-        <image class="hero-icon" src="{{ item.icon }}" mode="aspectFit"></image>
+        <lottie-view ink:if="{{ item.focused && item.lottie }}" class="hero-icon" src="{{ item.lottie }}" autoplay="true" loop="true"></lottie-view>
+        <image ink:else class="hero-icon" src="{{ item.icon }}" mode="aspectFit"></image>
         <text class="hero-label">{{ item.label }}</text>
         <text class="hero-sub">{{ item.sub }}</text>
       </view>
