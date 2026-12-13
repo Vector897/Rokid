@@ -93,8 +93,8 @@
 
 | 能力 | AIUI 接口 | 在本应用里做什么 | 验证 |
 |---|---|---|---|
-| 头部手势（点头 / 摇头） | `enableWorldAwareness()` + `onHeadGesture` | 回答是 / 否、进入下一步 | 预览（识别模块已启用） |
-| 加速度计（IMU） | `Accelerometer` | 根据头部俯仰角切换"低头简洁 / 抬头完整"两种显示；按压节奏估计（实验） | 待真机 |
+| 头部手势（点头 / 摇头） | `enableWorldAwareness()` + `onHeadGesture` | 回答是 / 否、进入下一步 | 真机 |
+| 加速度计（IMU） | `Accelerometer` | 根据头部俯仰角切换"低头简洁 / 抬头完整"两种显示（真机）；按压节奏估计（实验，未验证） | 真机 |
 | 语音识别 / 语音合成 | `SpeechRecognition`、`speechSynthesis` | 语音指令、每一步自动朗读 | 待真机 |
 | 摄像头 | `<camera>` + 拍照 | 拍现场照片发给声网智能体 | 待真机 |
 | 定位 + 经纬度转地址 | `navigator.geolocation`、`Geocoder` | 拨打 120 的步骤显示当前地址 | 待真机 |
