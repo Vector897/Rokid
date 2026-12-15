@@ -15,5 +15,5 @@
     "server:global": "npm --prefix server run start:global",
     "stage": "node scripts/pack.js --dir"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

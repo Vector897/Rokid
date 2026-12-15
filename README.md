@@ -127,14 +127,15 @@
 - 以上都是模拟人实验，没有一项证明能提高真实病人的存活率；本应用同样不作这样的承诺。
 
 ## 环境要求
-- Node.js 20 或更高
+- Node.js 22 或更高
 - AIX 命令行工具：`npm install -g @yodaos-pkg/aix-cli`
 - 上真机时还需要：Rokid Glasses、装有 Rokid AI App 的安卓手机（用于同步安装包）
 - 语音问答还需要：Agora 国际站或声网中国站账号（开通对话式 AI 引擎）；用中国站时还需要 MiniMax 等模型的 API Key
 
 ## 使用
 ```bash
-npm test                  # 单元测试（Node 内置测试，无需安装依赖）
+npm install --prefix server   # voice-server 测试要用到 server/ 的依赖
+npm test                  # 单元测试（Node 内置测试）
 npm run check             # AIUI 静态检查
 npm run preview           # 在浏览器里预览
 npm run install:glasses   # 通过 ADB 安装到眼镜
@@ -153,6 +154,7 @@ npm run install:glasses   # 通过 ADB 安装到眼镜
 
 ```bash
 cp server/.env.agora.example server/.env.agora          # 国际站：填 App ID、证书和口令
+# 中国站改用：cp server/.env.example server/.env.shengwang，再用 npm run server 启动
 cp agent/configuration.js agent/configuration.local.js  # 填电脑的局域网地址和同一个口令
 npm install --prefix server
 npm run server:global     # 启动后端（默认端口 8787，眼镜和电脑连同一个 Wi-Fi）
@@ -180,7 +182,7 @@ test/             单元测试
 3. BASIC-OHCA（出院存活率）：https://www.pubmed.gov/36503279/
 4. 美国心脏协会，旁观者心肺复苏开始时间与存活：https://www.heart.org/en/news/2024/11/11/starting-bystander-cpr-within-10-minutes-of-cardiac-arrest
 5. 中新网：https://www.chinanews.com.cn/gn/2024/11-24/10324647.shtml ；澎湃：https://www.thepaper.cn/newsDetail_forward_2313422 ；Emerg Med J：https://www.doi.org/10.1136/emj.2009.086561
-6. 美国心脏协会：https://www.heart.org/en/news/2018/07/12/cpr-is-key-to-survival-of-sudden-
+6. 美国心脏协会：https://www.heart.org/en/news/2018/07/12/cpr-is-key-to-survival-of-sudden-cardiac-arrest
 7. 深圳宝安"5 分钟社会救援圈"，Resuscitation 2025：https://pubmed.ncbi.nlm.nih.gov/40602480/
 8. 调度员通过眼镜视频指导普通人做基础生命支持（先导随机试验）：https://read.qxmd.com/read/37418840/
 9. 中国网，公共场所 AED 配置情况：http://news.china.com.cn/2026-07/23/content_118614752.shtml
